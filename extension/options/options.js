@@ -136,7 +136,7 @@
     b.id = "clear";
     return b;
   })());
-  $("version").textContent = NAME + " " + chrome.runtime.getManifest().version + ". Unofficial. Not made by or affiliated with Anthropic.";
+  $("version").textContent = NAME + " " + (chrome.runtime.getManifest().version_name || chrome.runtime.getManifest().version) + ". Unofficial. Not made by or affiliated with Anthropic.";
   let renderT = 0;                                  // a deck can write often; redraw at most every 300 ms
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" ? !Object.keys(changes).some(k => /^(armed|deck|runs):|^memonly$/.test(k)) : area !== "session") return;   // only what the page shows

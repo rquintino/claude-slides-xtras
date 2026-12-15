@@ -17,7 +17,7 @@
   const V = DXValidate, L = V.LIMITS;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const KEYCODES = { PageDown: 34, PageUp: 33, Home: 36, End: 35 };
-  const VERSION = (() => { try { return chrome.runtime.getManifest().version; } catch (e) { return "?"; } })();
+  const VERSION = (() => { try { const m = chrome.runtime.getManifest(); return m.version_name || m.version; } catch (e) { return "?"; } })();
   const K = kind => kind + ":" + SLUG;
   const local = chrome.storage.local;
   // "Keep slide titles in memory only" (options page): the slide index is read from

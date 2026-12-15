@@ -25,6 +25,21 @@ The end-to-end tests need Chromium for Playwright (`npx playwright install chrom
 
 If you change what is shown on screen, re-record the README pictures with `node scripts/record-media.mjs` and check them.
 
+### The demo video
+
+`scripts/record-demo.mjs` records the README demo from the mock deck. It needs `ffmpeg` on the path.
+
+```sh
+npm run demo                                          # silent video
+npm run demo -- --music path/to/track.m4a --drop 9.05 # with a soundtrack
+```
+
+- Output: `dist/demo/demo.mp4` (1920x1080, 30 fps) and `dist/demo/poster.png`. Both are ignored by git.
+- `--drop` is the second in the track where the beat comes in. The script lines it up with the moment the deck appears.
+- Audio is normalised to about -15 LUFS with a true peak of -1.5 dB.
+- No music ships with the repo. Use a track you have the rights to publish.
+- The scenes run in order after the line `const t0 = Date.now()`. Each one calls `chapter`, `say` (caption and sub-line) and the key helpers. Edit captions and timings there.
+
 ## Pull requests
 
 - Describe the presenting problem the change solves.

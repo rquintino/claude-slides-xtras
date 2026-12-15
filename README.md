@@ -2,9 +2,11 @@
 
 Presenter tools for slide decks in Claude artifacts. Find any slide in a second, see if you are on time, skip what you do not need, and learn how long each part really took.
 
+> **Beta.** Version 0.9.0 is the first public test release. Expect rough edges, and please [report problems](../../issues).
+>
 > Unofficial. Not made by or affiliated with Anthropic. Works with slide decks in Claude artifacts.
 
-<!-- Demo video goes on the next line. Make it with `npm run demo`, drag dist/demo/demo.mp4 into the GitHub editor for this file, and paste the link it gives here. The video is not committed. -->
+<!-- Demo video goes on the next line. Make it with `npm run demo` (see CONTRIBUTING.md for the soundtrack options), drag dist/demo/demo.mp4 into the GitHub editor for this file, and paste the link it gives here. The video is not committed. -->
 
 Xtras for Claude Slides is a Chrome extension. It runs only on `claude.ai` and on the frames that show artifacts. It has one permission (`storage`), makes no network requests and keeps everything in your browser.
 

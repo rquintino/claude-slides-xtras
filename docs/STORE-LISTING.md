@@ -12,10 +12,10 @@ Check every answer against the current dashboard before you submit. The form cha
 Xtras for Claude Slides
 ```
 
-**Short description** (the dashboard limit is 132 characters; this is 120, the same text as the manifest)
+**Short description** (the dashboard limit is 132 characters; this is 125, the same text as the manifest)
 
 ```
-Presenter tools for slide decks in Claude artifacts: find any slide, keep time, shorten a talk, zoom images. Unofficial.
+Presenter tools for slide decks in Claude artifacts: find any slide, keep time, shorten a talk, zoom images. Unofficial beta.
 ```
 
 **Category:** Productivity (Workflow & Planning).
