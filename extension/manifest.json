@@ -14,13 +14,15 @@
     {
       "matches": ["https://claude.ai/*"],
       "js": ["config.js", "validate.js", "common.js", "presence.js", "parent.js"],
-      "all_frames": false,
+      "all_frames": true,
+      "match_origin_as_fallback": true,
       "run_at": "document_start"
     },
     {
       "matches": ["https://*.frame.claudeusercontent.com/*"],
       "js": ["config.js", "validate.js", "store.js", "hash.js", "common.js", "search.js", "runs.js", "presence.js", "preview.js", "frame.js"],
       "all_frames": true,
+      "match_origin_as_fallback": true,
       "run_at": "document_start"
     }
   ],

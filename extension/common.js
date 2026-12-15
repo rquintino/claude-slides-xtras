@@ -13,14 +13,21 @@ const DXEph = (() => {
   let area = null, suffix = null, tabId = null;
   const ready = (async () => {
     const ok = async () => { try { await chrome.storage.session.get("probe"); return true; } catch (e) { return false; } };
-    let tab = null;
-    try {
-      const r = await chrome.runtime.sendMessage({ t: "hello" });
-      if (r && Number.isInteger(r.tab) && r.tab >= 0 && r.tab < 1e10) tab = r.tab;
-    } catch (e) {}
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    // "hello" wakes the worker, which opens session storage before it replies.
+    // If the worker was busy starting, ask again a few times before giving up.
+    let tab = null, open = false;
+    for (let i = 0; i < 5 && !open; i++) {
+      try {
+        const r = await chrome.runtime.sendMessage({ t: "hello" });
+        if (r && Number.isInteger(r.tab) && r.tab >= 0 && r.tab < 1e10) tab = r.tab;
+      } catch (e) {}
+      open = await ok();
+      if (!open) await wait(250 * (i + 1));
+    }
     tabId = tab;
     suffix = "@" + (tab == null ? "x" : tab);
-    area = (await ok()) ? chrome.storage.session : chrome.storage.local;
+    area = open ? chrome.storage.session : chrome.storage.local;
     return area;
   })();
   const scoped = k => k + suffix;

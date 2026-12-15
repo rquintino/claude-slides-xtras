@@ -24,7 +24,7 @@ First public version.
 ### Security
 
 - Only the `storage` permission. No `debugger`, no `unlimitedStorage`, no toolbar action.
-- Content scripts only on `https://claude.ai/*` (top frame) and `https://*.frame.claudeusercontent.com/*`.
+- Content scripts only on `https://claude.ai/*` and `https://*.frame.claudeusercontent.com/*`.
 - Off on a deck until you switch it on with a real Ctrl+E.
 - Closed shadow roots; `isTrusted` checks on every key, pointer, click and wheel handler.
 - Origin, shape, size and rate checks on every message from the deck; strict checks on runtime messages.

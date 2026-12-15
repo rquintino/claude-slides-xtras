@@ -11,7 +11,7 @@ Supported version: the latest release only.
 ## What the extension can reach
 
 - **Permission:** `storage` only.
-- **Sites:** content scripts run on `https://claude.ai/*` (top frame only) and in `https://*.frame.claudeusercontent.com/*` frames (all frames of that origin).
+- **Sites:** content scripts run on `https://claude.ai/*` and `https://*.frame.claudeusercontent.com/*`, in all frames of those origins, including `about:srcdoc` and `blob:` frames they create. The key handler in `parent.js` acts only in the top frame.
 - **No network.** No `fetch`, XHR, WebSocket or beacons. No remote code, no `eval`, no `new Function`, no `innerHTML`.
 - **No** `web_accessible_resources`, `externally_connectable`, toolbar action or `debugger`.
 - **Extension pages** (the options page) run under a strict content security policy: `default-src 'none'; script-src 'self'; ...`.
@@ -62,7 +62,11 @@ Before release, a separate reviewer read `extension/` and the release zip. They 
 | L1 | The current slide of a deck that was not switched on could reach local (disk) storage when session storage was not ready. | The current slide is written to session storage only, never to local. |
 | L2 | The Esc key lock reacted to any deck in any tab. | It now locks only for the deck in this tab, only while the tab has the focus, and only for a request less than 3 s old. |
 | L3 | "Open search" written by one tab could open search on the same deck in another tab. | A request read from storage opens search only in a frame that actually has the focus. |
-| L4 | `match_origin_as_fallback` gave no benefit: the main script exits in such frames. It only added more message listeners. | Removed from the manifest. |
+| L4 | `match_origin_as_fallback` gave no benefit: the main script exits in such frames. It only added more message listeners. | Removed in 0.9.0, then restored: see the note below. |
+
+Note on L4. The finding assumed the deck never runs in an `about:srcdoc` or `blob:` frame. That cannot be checked here. The original extension, which works on real decks, ran in such frames and read the deck from `self.origin`. Both are back. In such a frame `self.origin` is the origin of the artifact frame that made it, set by the browser, so the slug check is unchanged.
+
+A related bug was fixed at the same time. The current slide travels through session storage, which the service worker opens to content scripts. A worker that had just woken up could answer a frame before it had opened session storage. The frame then found it closed and never published the slide, so nothing showed. The worker now replies only once session storage is open, and a frame asks again a few times before it gives up.
 
 Accepted risks, stated plainly:
 

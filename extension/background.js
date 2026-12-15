@@ -5,8 +5,9 @@
 //   the daily pass runs in frame.js when a deck frame loads.
 importScripts("store.js", "validate.js");
 
+// Returns when the access level is set, so a frame that asks is told only once it can use it.
 function openSession() {
-  try { chrome.storage.session.setAccessLevel({ accessLevel: "TRUSTED_AND_UNTRUSTED_CONTEXTS" }).catch(() => {}); } catch (e) {}
+  try { return chrome.storage.session.setAccessLevel({ accessLevel: "TRUSTED_AND_UNTRUSTED_CONTEXTS" }).catch(() => {}); } catch (e) { return Promise.resolve(); }
 }
 openSession();
 
@@ -34,6 +35,9 @@ chrome.commands.onCommand.addListener(async command => {
 // which keeps short-lived values apart per tab (see common.js). Nothing else is accepted.
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (DXValidate.runtimeMessage(msg, sender, chrome.runtime.id) !== "hello") return;
-  openSession();
-  reply({ ok: true, tab: sender.tab && Number.isInteger(sender.tab.id) ? sender.tab.id : null });
+  // Reply only after session storage is open to content scripts. A worker that has just
+  // woken up would otherwise answer first, and the frame would find session storage closed.
+  const tab = sender.tab && Number.isInteger(sender.tab.id) ? sender.tab.id : null;
+  openSession().then(() => reply({ ok: true, tab }));
+  return true;                                     // the reply comes later
 });

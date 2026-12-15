@@ -11,7 +11,9 @@
 //   event is touched and nothing about the deck is saved.
 // - Text from the deck is only ever shown with textContent.
 (() => {
-  const SLUG = DXValidate.slugOf(location.origin, DXConfig);
+  // self.origin, not location.origin: a deck drawn in an about:srcdoc or blob: frame
+  // has the artifact's origin, but its location.origin reads "null".
+  const SLUG = DXValidate.slugOf(self.origin, DXConfig);
   if (!SLUG) return;
 
   const V = DXValidate, L = V.LIMITS;
@@ -963,7 +965,7 @@
       if (f.hasAttribute("srcdoc") || !f.getAttribute("src")) return false;
       const u = new URL(f.src, location.href);
       if (!/^https?:$/.test(u.protocol)) return false;
-      return u.origin === location.origin || DXConfig.frameHost.test(u.hostname);
+      return u.origin === self.origin || DXConfig.frameHost.test(u.hostname);
     } catch (e) { return false; }
   };
   const deckChildFrame = () => [...document.querySelectorAll("iframe")].find(f => {
