@@ -1,0 +1,23 @@
+html, body { margin: 0; height: 100%; background: #0b1416; overflow: hidden; }
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #f2f5f4; }
+#stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.slide { position: relative; width: min(100vw, 177.78vh); height: min(56.25vw, 100vh); box-sizing: border-box;
+         padding: 5% 6%; background: #0f2427; overflow: hidden; }
+.slide h1 { font-size: 6.2vmin; margin: 22% 0 0; letter-spacing: -.01em; }
+.slide .sub { font-size: 3vmin; color: #9fd8cf; margin-top: 2vmin; }
+.slide.section { background: #115e59; }
+.slide.section h1 { margin-top: 18%; font-size: 7vmin; }
+.slide h2 { font-size: 4.6vmin; margin: 0 0 3.5vmin; color: #fff; }
+.slide h2::before { content: ""; display: block; width: 7vmin; height: .7vmin; background: #fbb315; border-radius: 1vmin; margin-bottom: 2.2vmin; }
+.body { display: flex; gap: 4vmin; align-items: flex-start; }
+ul { margin: 0; padding-left: 3.4vmin; font-size: 3.1vmin; line-height: 1.55; flex: 1; color: #dbe7e5; }
+figure { margin: 0; flex: 0 0 44%; display: flex; flex-direction: column; gap: 2vmin; align-items: center; }
+figure img { width: 100%; height: auto; border-radius: 1.4vmin; box-shadow: 0 1.5vmin 4vmin rgba(0,0,0,.35); }
+figure img.small { width: 46%; }
+.chart .body { display: block; } .chart figure { width: 78%; margin: 0 auto; }
+.chart figure img { width: 100%; }
+pre.code { flex: 0 0 46%; max-height: 52vmin; overflow: auto; margin: 0; padding: 2vmin 2.4vmin; background: #071012;
+           border: 1px solid #1f3b3f; border-radius: 1.4vmin; font: 2.2vmin/1.5 ui-monospace, Consolas, monospace; color: #a7f3d0; }
+video { width: 52%; height: auto; border-radius: 1.4vmin; background: #000; }
+.num { position: absolute; left: 6%; bottom: 3.5%; font-size: 2vmin; color: #6b9a94; font-variant-numeric: tabular-nums; }
+body.edit .slide { transform: scale(.82); outline: 1px solid #2c4b4f; }

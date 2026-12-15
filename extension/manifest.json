@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Xtras for Claude Slides",
+  "version": "0.9.0",
+  "description": "Presenter tools for slide decks in Claude artifacts: search and jump, a quiet clock with pacing, a short version, time per slide and image zoom.",
+  "minimum_chrome_version": "120",
+  "permissions": ["storage"],
+  "background": { "service_worker": "background.js" },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://claude.ai/*"],
+      "js": ["config.js", "validate.js", "common.js", "presence.js", "parent.js"],
+      "all_frames": false,
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://*.frame.claudeusercontent.com/*"],
+      "js": ["config.js", "validate.js", "store.js", "common.js", "search.js", "runs.js", "presence.js", "frame.js"],
+      "all_frames": true,
+      "run_at": "document_start"
+    }
+  ],
+  "commands": {
+    "toggle-search": {
+      "suggested_key": { "default": "Ctrl+Shift+E", "mac": "Command+Shift+E" },
+      "description": "Open slide search"
+    }
+  },
+  "options_ui": { "page": "options/options.html", "open_in_tab": true },
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+}

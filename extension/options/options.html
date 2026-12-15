@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saved data</title>
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<main>
+  <h1 id="heading">Saved data</h1>
+  <p>This extension saves data only for decks you switched it on for (Ctrl+E on the deck, Cmd+E on a Mac). Everything stays in this browser. Nothing is sent anywhere.</p>
+  <p>A deck you have not used for 90 days is forgotten automatically.</p>
+  <h2>Decks</h2>
+  <p id="empty" hidden>No saved decks.</p>
+  <table id="decks" hidden>
+    <thead><tr><th>Deck</th><th>First slide</th><th>Slides</th><th>Runs</th><th>Last used</th><th></th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <h2>Everything</h2>
+  <p><button id="clear" type="button" class="warn">Clear all data</button> <span id="status" role="status"></span></p>
+  <p class="meta" id="version"></p>
+</main>
+<script src="../validate.js"></script>
+<script src="../store.js"></script>
+<script src="options.js"></script>
+</body>
+</html>
