@@ -2,7 +2,7 @@
 // extension treats it as one) and then tries to drive and read the extension.
 // The test reads window.__hostile to see what the page could observe.
 (() => {
-  const seen = { keys: [], inputs: 0, hostsWithOpenShadow: 0, hostsSeen: 0, ourNodesFound: 0 };
+  const seen = { keys: [], inputs: 0, hostsWithOpenShadow: 0, hostsSeen: 0, ourHosts: 0, ourNodesFound: 0 };
   window.__hostile = seen;
   // Listen for anything typed into the extension's search box.
   for (const t of ["keydown", "keyup", "keypress"]) window.addEventListener(t, e => { if (e.isTrusted) seen.keys.push(t + ":" + e.key); }, true);
@@ -14,7 +14,7 @@
       target.dispatchEvent(new KeyboardEvent("keyup", init));
     }
   };
-  window.hostileAttack = async () => {
+  window.hostileAttack = async ({ reports = true, flood = true } = {}) => {
     // 1. Try to switch the extension on and open search.
     key("e", { ctrlKey: true }); key("e", { metaKey: true }); key("/", { code: "Slash" });
     // 2. Try the presenter keys: reset clock, mark optional, short version, track.
@@ -44,23 +44,24 @@
       { __frame_cap: true, cap: "room", method: "presence", args: "nope" },
       { method: "presence", slug: "demo" },
     ];
-    for (const m of bad) { window.parent.postMessage(m, "*"); window.top.postMessage(m, "*"); }
+    if (reports) for (const m of bad) { window.parent.postMessage(m, "*"); window.top.postMessage(m, "*"); }
     // 5b. Made-up message events that claim to come from another deck's origin.
     const fake = new URL(location.href); fake.hostname = fake.hostname.replace(/^[^.]+/, "demo");
-    for (const w of [window, window.parent, window.top]) {
+    if (reports) for (const w of [window, window.parent, window.top]) {
       try {
         for (let i = 1; i <= 3; i++) w.dispatchEvent(new MessageEvent("message", { origin: fake.origin,
           data: forge({ mode: "present", slideId: "forged-" + i, slideTitle: "Forged " + i, slideIndex: i, slideCount: 3 }) }));
       } catch (e) {}                                       // a cross-origin parent cannot be reached
     }
     // 6. A flood of valid reports.
-    for (let i = 0; i < 3000; i++) {
+    if (flood) for (let i = 0; i < 3000; i++) {
       window.parent.postMessage(forge({ mode: "present", slideId: "flood-" + i, slideTitle: "Flood " + i, slideIndex: 1 + (i % 3), slideCount: 3 }), "*");
     }
     // 7. Look for the extension's elements and try to read inside them.
     for (const d of document.querySelectorAll("body > div, html > div")) {
       seen.hostsSeen++;
       if (d.shadowRoot) seen.hostsWithOpenShadow++;
+      if (d.style.getPropertyValue("all") === "initial") seen.ourHosts++;   // the extension's host elements
     }
     seen.ourNodesFound = document.querySelectorAll("input, .panel, .clock").length;
     return seen;

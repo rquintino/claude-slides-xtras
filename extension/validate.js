@@ -19,6 +19,7 @@ const DXValidate = (() => {
   const CONTROL = /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 
   const HAS_CONTROL = new RegExp(CONTROL.source);
+  const LONE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;   // half of an emoji pair
   const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
   const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
   const isTime = v => Number.isFinite(v) && v > 0 && v < 1e14;
@@ -26,7 +27,7 @@ const DXValidate = (() => {
   // Text for display: no control characters, trimmed, cut to `max` characters.
   function text(v, max) {
     if (typeof v !== "string") return "";
-    return cut(v.slice(0, max * 2).replace(CONTROL, " ").replace(/\s+/g, " ").trim(), max);
+    return cut(v.slice(0, max * 8).replace(LONE, "").replace(CONTROL, " ").replace(/\s+/g, " ").trim(), max);
   }
   // Cut to `max` UTF-16 units without splitting an emoji (a surrogate pair) in half.
   function cut(v, max) {
@@ -138,7 +139,8 @@ const DXValidate = (() => {
   function runs(v) {
     if (!Array.isArray(v)) return [];
     let out = v.slice(-LIMITS.RUNS).map(run).filter(Boolean);
-    while (out.length > 1 && JSON.stringify(out).length > LIMITS.RUNS_BYTES) out = out.slice(1);
+    const bytes = x => new TextEncoder().encode(JSON.stringify(x)).length;   // real UTF-8 bytes, not characters
+    while (out.length > 1 && bytes(out) > LIMITS.RUNS_BYTES) out = out.slice(1);
     return out;
   }
 

@@ -1,5 +1,6 @@
 // Builds dist/<package name>-<version>.zip from extension/ and prints its SHA-256.
-// The zip is reproducible: same files in, same bytes out (sorted names, fixed dates, fixed compression).
+// The zip is reproducible with the same Node version: same files in, same bytes out (sorted names,
+// fixed dates, fixed compression). Another Node version may compress differently.
 // No dependencies: Node's zlib does the compression.
 import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, dirname, relative, sep } from "node:path";
@@ -28,6 +29,8 @@ function files(dir) {
 }
 const list = files(src).map(p => ({ path: p, name: relative(src, p).split(sep).join("/") }))
   .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+// Only the kinds of file the extension uses; anything else left in extension/ stops the build.
+for (const f of list) if (!/\.(js|json|html|css|png)$/.test(f.name)) fail("unexpected file in extension/: " + f.name);
 
 // 1980-01-01 00:00, the earliest date a zip can hold.
 const DOS_TIME = 0, DOS_DATE = (0 << 9) | (1 << 5) | 1;

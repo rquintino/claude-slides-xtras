@@ -5,6 +5,7 @@ import { SlideSearch as S } from "./load.mjs";
 const slides = [
   { n: 1, id: "s01-cover", title: "Growing Herbs Indoors" },
   { n: 2, id: "s02-why-herbs", title: "Why grow herbs?" },
+  { n: 5, id: "s05-basilisk", title: "Basilisk myths" },
   { n: 9, id: "s09-watering-basil", title: "Watering basil" },
   { n: 16, id: "s16-basil", title: "Basil" },
   { n: 20, id: "s20-cafe", title: "Café corner: mint tea" },
@@ -23,11 +24,11 @@ test("termsOf splits on punctuation", () => {
   assert.deepEqual(S.termsOf("   "), []);
 });
 test("empty query lists slides in order", () => {
-  assert.deepEqual(ns(""), [1, 2, 9, 16, 20, 28, 30]);
+  assert.deepEqual(ns(""), [1, 2, 5, 9, 16, 20, 28, 30]);
 });
 test("a whole word ranks above a word inside a longer title", () => {
-  assert.deepEqual(ns("basil"), [9, 16]);   // both whole words, slide order breaks the tie
-  assert.deepEqual(ns("bas"), [9, 16]);
+  assert.deepEqual(ns("basil"), [9, 16, 5]);   // whole words first, slide order breaks the tie
+  assert.deepEqual(ns("bas"), [5, 9, 16]);     // all word starts: slide order
 });
 test("all words must match", () => {
   assert.deepEqual(ns("watering basil"), [9]);

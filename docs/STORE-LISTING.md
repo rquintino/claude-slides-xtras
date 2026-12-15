@@ -12,7 +12,7 @@ Check every answer against the current dashboard before you submit. The form cha
 Xtras for Claude Slides
 ```
 
-**Short description** (the dashboard limit is 132 characters; this is 118)
+**Short description** (the dashboard limit is 132 characters; this is 120, the same text as the manifest)
 
 ```
 Presenter tools for slide decks in Claude artifacts: find any slide, keep time, shorten a talk, zoom images. Unofficial.
@@ -33,7 +33,7 @@ It is off until you press Ctrl+E (Cmd+E on a Mac) on a deck. Then:
 - Keep time. A small clock shows the time, how long you have spoken and how much is left. Set the session start and end and it tells you if you are ahead or behind.
 - Shorten a talk. Mark slides as optional with S and press Q. The arrows then skip them and the clock plans the time for the short version.
 - See how long each part took. Track mode records the time per slide. Compare runs and copy them as CSV.
-- Zoom images. Rest the pointer on the top-right corner of a slide to open its images full size, one by one.
+- Zoom images. Rest the pointer on the top-right corner of an image to open its images full size, one by one.
 - Present with a mouse. The wheel moves one slide per turn.
 
 Privacy and security:
@@ -115,5 +115,5 @@ The project's choice: tick **Website content**, to be safe. Then tick all three 
 ## Before you submit
 
 - [ ] Run `npm run release` and upload `dist/claude-slides-xtras-0.9.0.zip`. Check its SHA-256 against the one printed.
-- [ ] Put the store link in `README.md` (search for `store link`).
+- [ ] Put the store link in `README.md` (replace the line that says `link coming soon`).
 - [ ] Run `docs/TEST-PLAN.md` in your own Chrome first.

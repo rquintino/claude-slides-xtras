@@ -19,6 +19,7 @@ Note the Chrome version and the operating system. For each step, record pass, fa
 - [ ] Close the box with **Esc**. Press **/**. The box opens again.
 - [ ] Press **Ctrl+E** with the focus on the chat page outside the deck (click the page first). The focus moves to the deck and the box opens.
 - [ ] Try **Ctrl+Shift+E** (the keyboard command).
+- [ ] Hold **Ctrl+E** (Cmd+E) down for two seconds. The box opens once and stays open.
 - [ ] If a jump fails, note the message that appears. Record whether the deck reacts to scripted keys at all.
 - [ ] On a Mac: **Cmd+E** opens the box; **Ctrl+E** does nothing.
 - [ ] With a non-Latin keyboard layout (for example Greek or Russian), Ctrl+E (Cmd+E) still opens the box.
@@ -30,6 +31,7 @@ Note the Chrome version and the operating system. For each step, record pass, fa
 - [ ] In presenter mode the clock shows in the bottom-right corner. It is hidden outside presenter mode.
 - [ ] **R** restarts the elapsed time.
 - [ ] Click the clock. Set an end time 20 minutes from now and press **Enter**. The clock shows minutes left and ahead or behind; the bar at the bottom moves as you change slides.
+- [ ] Wait until that end time has passed, then press **R**. The plan is cleared and the clock counts up from 0:00.
 
 ## 4. Short version
 
@@ -47,6 +49,7 @@ Note the Chrome version and the operating system. For each step, record pass, fa
 ## 6. Images and wheel
 
 - [ ] Rest the pointer on an image's top-right corner. A magnifier shows; after under a second the image opens large. Arrows move between images on the slide; **Esc** closes it.
+- [ ] With an image open large, click it. The deck stays on the same slide.
 - [ ] Repeat in browser fullscreen (F11 or the deck's fullscreen button). **Esc** closes the image without leaving fullscreen.
 - [ ] One flick of the wheel moves one slide. A long code block scrolls first.
 - [ ] Open the deck in two tabs. Start tracking (**T**) in one. Moving slides in the other tab does not add time to that run.

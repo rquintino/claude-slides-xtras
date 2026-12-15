@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Xtras for Claude Slides",
   "version": "0.9.0",
-  "description": "Presenter tools for slide decks in Claude artifacts: search and jump, a quiet clock with pacing, a short version, time per slide and image zoom.",
+  "description": "Presenter tools for slide decks in Claude artifacts: find any slide, keep time, shorten a talk, zoom images. Unofficial.",
   "minimum_chrome_version": "120",
   "permissions": ["storage"],
   "background": { "service_worker": "background.js" },

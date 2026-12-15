@@ -41,8 +41,12 @@ const SlideRuns = (() => {
   // One row per slide of the deck, in deck order, then slides that are only in runs
   // (removed since). times[i] = ms in runs[i], or null if the slide was not shown.
   function table(deckSlides, runs) {
+    // A deck may use one id on two slides. Times are kept per id, so only the first such row gets them.
+    const seen = new Set();
     const row = (n, id, title) => {
-      const times = runs.map(r => has(r.slides, id) ? r.slides[id].ms : null);
+      const first = !seen.has(id);
+      seen.add(id);
+      const times = runs.map(r => first && has(r.slides, id) ? r.slides[id].ms : null);
       const got = times.filter(t => t != null);
       return { n, id, title, times, avg: got.length ? got.reduce((a, b) => a + b, 0) / got.length : null };
     };

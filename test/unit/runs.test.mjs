@@ -60,3 +60,9 @@ test("csv: header, rows, totals, CRLF, no live formulas", () => {
   assert.equal(lines[3], ",,total (seconds),61,");
   for (const l of lines) for (const c of l.split(",")) assert.ok(!/^[=+@]/.test(c), c);
 });
+
+test("a slide id used twice gets its times on the first row only", () => {
+  const run = { start: 1, last: 2, total: 5000, short: false, order: ["a"], slides: { a: { n: 1, title: "A", ms: 5000, visits: 1 } } };
+  const t = R.table([{ n: 1, id: "a", title: "A" }, { n: 2, id: "a", title: "A again" }], [run]);
+  assert.deepEqual(t.rows.map(r => r.times[0]), [5000, null]);
+});

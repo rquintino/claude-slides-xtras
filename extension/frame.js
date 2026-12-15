@@ -148,6 +148,7 @@
   // Landed on an optional slide anyway (a click, a key we did not catch): carry on, behind the curtain.
   function rushPast(from) {
     if (!armed || !rush || busy || state.mode !== "present" || !skips.has(state.id)) return;
+    if (!trackerFrame()) return;                     // a wrapper frame must not jump, nor take the focus from the deck
     const dir = state.n > from ? 1 : -1;
     const t = rushTarget(state.n, dir, state.count) || rushTarget(state.n, -dir, state.count);
     if (t) jump(t, true);
@@ -546,16 +547,24 @@
   // Wrap the parts of `text` that match the search terms in <mark>.
   function marked(cls, text, terms) {
     const box = el("div", cls);
-    const flat = [...text].map(ch => SlideSearch.norm(ch)[0] || ch).join("");
+    // Normalise one character at a time and remember where each normalised unit came
+    // from, so a match maps back to the original text (emoji, Hangul and accents included).
+    let flat = "";
+    const from = [], to = [];
+    for (let k = 0; k < text.length;) {
+      const ch = String.fromCodePoint(text.codePointAt(k));
+      const n = SlideSearch.norm(ch);
+      for (let u = 0; u < n.length; u++) { from.push(k); to.push(k + ch.length); }
+      flat += n;
+      k += ch.length;
+    }
     const hit = new Array(text.length).fill(false);
-    if (flat.length === text.length) {
-      for (const t of terms) {
-        const numeric = /^\d+$/.test(t);
-        for (let i = flat.indexOf(t); i !== -1; i = flat.indexOf(t, i + 1)) {
-          const wordEdge = !/[\p{L}\p{N}]/u.test(flat[i - 1] || " ") && !/[\p{L}\p{N}]/u.test(flat[i + t.length] || " ");
-          if (numeric && !wordEdge) continue;
-          for (let j = i; j < i + t.length; j++) hit[j] = true;
-        }
+    for (const t of terms) {
+      const numeric = /^\d+$/.test(t);
+      for (let i = flat.indexOf(t); i !== -1; i = flat.indexOf(t, i + 1)) {
+        const wordEdge = !/[\p{L}\p{N}]/u.test(flat[i - 1] || " ") && !/[\p{L}\p{N}]/u.test(flat[i + t.length] || " ");
+        if (numeric && !wordEdge) continue;
+        for (let j = from[i]; j < to[i + t.length - 1]; j++) hit[j] = true;
       }
     }
     for (let i = 0; i < text.length;) {
@@ -1299,7 +1308,7 @@
       if (keyButton(e, root)) return;
       if (e.key === "Escape") { e.preventDefault(); close(); }
       else if (e.key === "Enter") { e.preventDefault(); const r = !viewRuns && results[sel]; if (r) jump(r.n); }
-      else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      else if (!viewRuns && (e.key === "ArrowDown" || e.key === "ArrowUp")) {   // the runs view keeps its arrows
         e.preventDefault();
         sel = Math.max(0, Math.min(results.length - 1, sel + (e.key === "ArrowDown" ? 1 : -1))); selMoved = true;
         render(true);
@@ -1324,6 +1333,7 @@
     if (isCtrlE(e) && (state || DXPresence.seen)) {
       e.preventDefault();
       e.stopImmediatePropagation();
+      if (e.repeat) return;                            // a held key toggles once
       if (open) close();
       else if (!handToDeckFrame()) show();
       return;
@@ -1368,6 +1378,7 @@
     presentSince = resetAt = now;
     const p = livePlan();
     if (p && now < p.endAt) { plan = { startAt: now, endAt: p.endAt }; local.set({ [K("plan")]: plan }).catch(() => {}); }
+    else if (p) { plan = null; local.remove(K("plan")).catch(() => {}); }   // the end time has passed: a new rehearsal counts up again
     refreshClock();
   }
   function toggleSkip() {

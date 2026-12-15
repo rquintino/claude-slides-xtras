@@ -25,7 +25,9 @@
   }
   try {
     chrome.runtime.onMessage.addListener((msg, sender) => {
-      if (DXValidate.runtimeMessage(msg, sender, chrome.runtime.id) === "toggle") focusFrame();
+      if (DXValidate.runtimeMessage(msg, sender, chrome.runtime.id) !== "toggle") return;
+      const f = deckFrame(), slug = f && slugOfFrame(f);
+      if (slug && DXPresence.recent(slug)) focusFrame();  // only a deck that reports its slides
     });
   } catch (e) {}
 
@@ -57,9 +59,14 @@
   } catch (e) {}
 
   // A deck frame that reloads or closes with a panel open never says "unlock".
-  // The lock only matters in fullscreen, so let go whenever fullscreen ends.
+  // The lock only matters in fullscreen, so let go whenever fullscreen ends,
+  // and on entering fullscreen when the locked deck is no longer on the page.
   document.addEventListener("fullscreenchange", () => {
-    if (document.fullscreenElement || locked == null) return;
+    if (locked == null) return;
+    if (document.fullscreenElement) {
+      const f = deckFrame();
+      if (f && slugOfFrame(f) === locked) return;
+    }
     try { navigator.keyboard.unlock(); } catch (e) {}
     locked = null;
   });
@@ -73,6 +80,7 @@
 
     e.preventDefault();
     e.stopImmediatePropagation();
+    if (e.repeat) return;                           // a held key toggles once
     focusFrame();
     const now = Date.now();
     try { chrome.storage.local.set({ ["armed:" + slug]: now }); } catch (err) {}

@@ -32,6 +32,10 @@ async function closeSearch(page) {
   await waitGone(page, /Enter to jump/);
 }
 const local = () => h.storage("local");
+async function waitStored(pred, ms = 5000) {
+  for (const end = Date.now() + ms; Date.now() < end; await sleep(100)) if (pred(await local())) return;
+  throw new Error("storage did not reach the expected state");
+}
 const pageXY = async (deck, fn) => {
   const box = await (await deck.frameElement()).boundingBox();
   const r = await deck.evaluate(fn);
@@ -159,11 +163,11 @@ test("track mode saves a run with time per slide", async () => {
   const { page, deck } = await armed();
   await closeSearch(page);
   await page.keyboard.press("t");
-  await waitText(page, /●/);
+  await waitStored(v => v["track:demo"]);
   for (let i = 0; i < 3; i++) { await sleep(4000); await page.keyboard.press("PageDown"); }
   await sleep(1200);
   await page.keyboard.press("t");
-  await waitGone(page, /●/);
+  await waitStored(v => !v["track:demo"] && v["runs:demo"]);
   const runs = (await local())["runs:demo"];
   assert.equal(runs.length, 1);
   const slides = Object.values(runs[0].slides);
@@ -172,7 +176,7 @@ test("track mode saves a run with time per slide", async () => {
   await page.keyboard.press("Control+e");
   await clickUi(page, deck, "button", "Runs (1)");
   const text = await waitText(page, /Total/);
-  assert.match(text, /Why grow herbs indoors|Average/);
+  assert.match(text, /What we will cover/, "a timed slide is listed by title");
   await clickUi(page, deck, "button", "Copy CSV");
   await waitText(page, /Copied 1 runs as CSV|Press Ctrl\+C to copy the CSV/);
 });

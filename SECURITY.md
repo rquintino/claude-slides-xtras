@@ -81,10 +81,12 @@ Automated reviews were run on the whole `extension/` tree, then the tests, again
 | 2 | Code review | 15 (8 important, 7 minor), none security | All fixed. New tests cover the wheel and saving on reload. |
 | 3 | Code review (highest level requested) | 11 (4 important, 7 minor), none security | All fixed. New tests cover Ctrl+E from the chat page and a run left open. A new test also found that runs were saved only when the tab was hidden; fixed. |
 | 3 | Security review | 0. Checked: message checks, storage keys per deck, DOM sinks, runtime messages, workflows. | Nothing to fix. |
+| 4 | Code review, substitute for the multi-reviewer mode: 5 reviewers in parallel, each blind to the others, every finding checked by hand | Code: 3 important (store description over 132 characters; a wrapper frame could skip a slide and take the focus from the deck; R kept a plan whose end had passed), 13 minor, none security. Tests: 6 weak or missing checks, 3 minor. | Code: all fixed except one minor, a full storage quota makes saves fail without a message. Tests: hostile and search tests tightened. Not automated, so in the manual test plan: two tabs, Esc lock in fullscreen, the keyboard command, a held Ctrl+E, a click on an open image. One finding was wrong: the short version steps through an optional slide behind the curtain by design. |
+| 4 | Security review | 0. Checked: message checks, storage keys per deck, DOM sinks, runtime messages, CSV export, options page, workflows, scripts. | Nothing to fix. |
 
 Notes, stated plainly:
 
-- Every code review round ran as a single reviewer, including round 3, where the highest level was requested. The multi-reviewer mode needs a tool that was not available inside the review.
+- Rounds 1 to 3 ran as a single reviewer, including round 3, where the highest level was requested. The multi-reviewer mode needs a tool that was not available inside the review. Round 4 is the closest substitute, not that mode.
 - Some fixes cannot be tested here: the Mac shortcut, input methods, and two tabs tracking one deck. They are in the manual test plan.
 
 ## Tests

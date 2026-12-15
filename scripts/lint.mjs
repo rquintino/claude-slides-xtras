@@ -41,12 +41,14 @@ for (const f of walk(ext)) {
 // Every listener on a user-input event checks isTrusted.
 for (const f of walk(ext).filter(f => f.endsWith(".js"))) {
   const src = readFileSync(f, "utf8");
-  const re = /addEventListener\(\s*["'](keydown|keyup|keypress|click|pointerdown|pointermove|pointerenter|mousedown|wheel)["']\s*,\s*([^\n]*(?:\n[^\n]*){0,2})/g;
+  // A literal input-event name, or a variable (a loop over event names) is checked the same way.
+  const re = /addEventListener\(\s*(?:["'](keydown|keyup|keypress|click|pointerdown|pointermove|pointerenter|mousedown|wheel)["']|([A-Za-z_$][\w$]*))\s*,\s*([^\n]*(?:\n[^\n]*){0,6})/g;
   for (let m; (m = re.exec(src));) {
-    const rest = m[2];
+    const rest = m[3];
     const named = /^(\w+)\s*,/.exec(rest);
     const body = named ? (new RegExp("function " + named[1] + "\\s*\\([^)]*\\)\\s*\\{([\\s\\S]{0,200})").exec(src) || [])[1] || "" : rest;
-    if (!/isTrusted|stopPropagation\(\)\);?\s*$/.test(body)) fail(f, `a ${m[1]} listener without an isTrusted check: ${rest.slice(0, 60)}`);
+    const first = rest.split("\n")[0];
+    if (!/isTrusted/.test(body) && !/stopPropagation\(\)\);?\s*$/.test(first)) fail(f, `a ${m[1] || m[2]} listener without an isTrusted check: ${rest.slice(0, 60)}`);
   }
 }
 
@@ -67,6 +69,9 @@ if (!csp || !/script-src 'self'(;|$)/.test(csp) || /unsafe|http|\*/.test(csp)) f
 if (/anthropic/i.test(man.name) || /^\s*claude/i.test(man.name) || (/claude/i.test(man.name) && !/\bfor claude\b/i.test(man.name))) {
   fail(mf, "the name must not lead with Claude or use Anthropic");
 }
+// Chrome Web Store limits: name 45 characters, description 132.
+if ([...man.name].length > 45) fail(mf, "name is longer than 45 characters");
+if ([...man.description].length > 132) fail(mf, "description is longer than 132 characters");
 for (const c of man.content_scripts) for (const js of c.js) {
   try { statSync(join(ext, js)); } catch (e) { fail(mf, "missing script " + js); }
 }

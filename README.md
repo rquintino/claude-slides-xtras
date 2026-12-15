@@ -107,7 +107,7 @@ What the extension can and cannot do, checked in the code and in the tests in th
 - **No network.** No `fetch`, no analytics, no remote code, no `eval`. The extension pages have a strict content security policy.
 - **Data stays in your browser.** Slide titles and ids, optional marks, session times and runs are saved in Chrome's extension storage on your computer. The current slide is kept in memory only. Nothing is synced or sent.
 - **Off until you switch it on.** Before Ctrl+E on a deck, the extension writes nothing about it to disk (the current slide is held in memory only) and does not touch keys, the wheel or the pointer.
-- **Storage is capped.** One deck's slide index stops growing at 160 KB, and no deck grows once the extension holds 5 MB. A hostile deck cannot fill the browser's quota.
+- **Storage is capped.** One deck's slide index stops growing at 160 KB, and no deck's slide index grows once the extension holds 5 MB. A hostile deck cannot fill the browser's quota.
 - **The page cannot drive it.** Every key, pointer, click and wheel handler ignores events made by scripts. The buttons and boxes live in closed shadow roots that the page cannot read or reach. Messages from the deck are checked for origin, shape and size, and rate-limited.
 - **Text is shown as text.** Slide titles are never inserted as HTML.
 - **CSV is safe to open.** Cells that a spreadsheet could run as a formula (starting with `=`, `+`, `-`, `@`, tab or carriage return) get a leading apostrophe.

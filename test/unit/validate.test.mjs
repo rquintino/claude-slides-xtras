@@ -109,3 +109,15 @@ test("an in-progress run keeps the tab recording it, if valid", () => {
   assert.equal(V.run({ ...base, tab: 7 }).tab, 7);
   for (const tab of [-1, 1.5, "7", 1e11, null]) assert.equal("tab" in V.run({ ...base, tab }), false);
 });
+
+test("text keeps a title behind long whitespace, drops half emoji, counts run bytes", () => {
+  assert.equal(V.text(" ".repeat(400) + "Title", 160), "Title");
+  assert.equal(V.text("a\uD83D", 160), "a");
+  const title = "漢".repeat(160);
+  const many = Array.from({ length: 30 }, (_, i) => ({ start: i + 1, last: i + 2, total: 1000, short: false,
+    order: Array.from({ length: 40 }, (_, k) => "s" + k),
+    slides: Object.fromEntries(Array.from({ length: 40 }, (_, k) => ["s" + k, { n: k + 1, title, ms: 1, visits: 1 }])) }));
+  const kept = V.runs(many);
+  assert.ok(new TextEncoder().encode(JSON.stringify(kept)).length <= V.LIMITS.RUNS_BYTES);
+  assert.ok(kept.length >= 1 && kept.length < 30);
+});
