@@ -6,12 +6,9 @@ Presenter tools for slide decks in Claude artifacts. Find any slide in a second,
 >
 > Unofficial. Not made by or affiliated with Anthropic. Works with slide decks in Claude artifacts.
 
-<!-- Demo video goes on the next line. Make it with `npm run demo` (see CONTRIBUTING.md for the soundtrack options), drag dist/demo/demo.mp4 into the GitHub editor for this file, and paste the link it gives here. The video is not committed. -->
-
+<!-- Demo video. To update it: run `npm run demo` (see CONTRIBUTING.md), drag dist/demo/demo.mp4 into the GitHub editor for this file and replace the link below. The video file is not committed. -->
 
 https://github.com/user-attachments/assets/94a9c42e-3bd8-4e22-b7c9-1319048866ac
-
-
 
 Xtras for Claude Slides is a Chrome extension. It runs only on `claude.ai` and on the frames that show artifacts. It has one permission (`storage`), makes no network requests and keeps everything in your browser.
 
