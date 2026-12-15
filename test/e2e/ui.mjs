@@ -14,7 +14,8 @@ async function session(page) {
   return s;
 }
 
-// Every closed shadow root in the deck's frames, with its text.
+// Every closed shadow root in the deck's frames, with its text. Slide previews (.pic) are
+// copies of deck content, not our UI, so their text is left out.
 export async function overlays(page) {
   let s = await session(page), root;
   // A reload replaces the wrapper frame and ends its session: open a new one.
@@ -39,7 +40,7 @@ export async function overlays(page) {
         objectId: object.objectId, returnByValue: true,
         functionDeclaration: `function () {
           const shown = this.host.isConnected;
-          return { shown, text: shown ? [...this.querySelectorAll("*")].filter(e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !e.closest("mark") && [...e.children].every(c => c.tagName === "MARK"))
+          return { shown, text: shown ? [...this.querySelectorAll("*")].filter(e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !e.closest("mark") && !e.closest(".pic") && [...e.children].every(c => c.tagName === "MARK"))
             .map(e => e.textContent).join(" | ") : "" };
         }`,
       });
@@ -106,4 +107,18 @@ export async function clickUi(page, deck, selector, text) {
 export async function focusDeck(page, deck) {
   const box = await (await deck.frameElement()).boundingBox();
   await page.mouse.click(box.x + 30, box.y + box.height - 30);
+}
+
+// Runs `fn(arg)` with `this` set to each shown shadow root of our UI; returns the first non-null result.
+export async function uiEval(page, fn, arg) {
+  const s = await session(page);
+  for (const o of await overlays(page)) {
+    if (!o.shown) continue;
+    const r = await s.send("Runtime.callFunctionOn", {
+      objectId: o.objectId, returnByValue: true, arguments: [{ value: arg === undefined ? null : arg }],
+      functionDeclaration: fn.toString(),
+    });
+    if (r.result.value != null) return r.result.value;
+  }
+  return null;
 }

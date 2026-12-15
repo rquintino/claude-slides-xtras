@@ -24,7 +24,7 @@ Who might attack, and what they could want:
 1. **A hostile deck.** Anyone can publish an artifact. Its code runs in the same frame as the extension's content scripts. It can post fake slide reports, send fake keys, clicks and wheel events, create nested frames and try to read the extension's UI. Goal: drive the extension, read data of other decks, fill storage, or trick the user.
 2. **Another frame on the page.** Any other frame can post messages to the deck's frame.
 3. **The claude.ai page.** The extension's top-frame script trusts nothing from the page except the position of the artifact frame.
-4. **Someone with access to the browser profile.** They can read what is stored. The extension keeps titles only (no pictures), expires them and lets the user delete them. With "Keep slide titles in memory only" no title is written to disk and slide ids are saved as salted hashes. The salt is stored next to them, so this hides titles from casual reading; it does not stop someone from testing a title they already know.
+4. **Someone with access to the browser profile.** They can read what is stored. The extension stores titles only (no pictures; slide previews stay in the tab's memory), expires them and lets the user delete them. With "Keep slide titles in memory only" no title is written to disk and slide ids are saved as salted hashes. The salt is stored next to them, so this hides titles from casual reading; it does not stop someone from testing a title they already know.
 
 Out of scope: a compromised browser or operating system, and the contents of decks themselves.
 
@@ -34,7 +34,7 @@ These items come from a review of the earlier private version (R1 to R7). Each i
 
 | | Problem in the earlier version | What 0.9.0 does |
 |---|---|---|
-| R1 | Used the `debugger` permission for trusted keys and screenshots. | Removed. Slides move with scripted keys only. If the deck ignores them, Xtras for Claude Slides says so. Slide previews were dropped. |
+| R1 | Used the `debugger` permission for trusted keys and screenshots. | Removed. Slides move with scripted keys only. If the deck ignores them, Xtras for Claude Slides says so. Screenshot previews were dropped; previews are now copies built from the page (see below). |
 | R2 | Open shadow roots and no `isTrusted` checks on buttons: a page could drive the UI. | Closed shadow roots. Every key, pointer, click and wheel handler ignores events where `isTrusted` is false. The deck's slug comes from the frame's own origin, never from the message. |
 | R3 | Unrelated code and broad match patterns in the same package. | That code is gone. Two match patterns only. |
 | R4 | Data kept forever with `unlimitedStorage`. | No `unlimitedStorage`. 90-day expiry, at most 100 decks, size limits per field, byte budgets, a daily clean-up, "Forget this deck" and "Clear all data". |
@@ -102,3 +102,16 @@ Notes, stated plainly:
 Removing the `isTrusted` checks makes these tests fail (checked with `DX_KEEP_BUILD`).
 
 These tests use a local mock of the deck. They were not run against claude.ai.
+
+## Slide previews
+
+Previews in search are built by `extension/preview.js` inside the deck frame, from the deck's own DOM, which a hostile deck controls. The copy is made so that it cannot run or load anything:
+
+- Elements are created fresh with `createElement` from an allowlist of layout tags. No attribute is copied; only computed styles are set, one property at a time.
+- A style value with `url(...)` is dropped unless it is a `data:` address or a reference inside the copy (`#id`). `image-set()` is always dropped. `test/unit/preview.test.mjs` covers this check.
+- Pictures and canvases are drawn into a small canvas and turned into a `data:image/webp` address. A picture the browser marks as cross-origin (tainted) becomes an empty box.
+- SVG is cloned, then `script`, `style`, `foreignObject`, `a`, animation elements and `iframe` are removed, along with every `on*` attribute, every attribute that loads something, and any `href` that is not `#id` or a `data:` picture.
+- At most 2,500 elements and 24 pictures per slide, and at most 400 previews per deck frame.
+- The copy is shown in the closed shadow root of the search box, under `contain: strict`, and is never saved.
+
+`test/e2e/hostile.test.mjs` fills a slide with scripts, frames, handlers, forms, links and outside addresses and checks that none of them reach the copy.

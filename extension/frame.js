@@ -38,7 +38,10 @@
   let armed = false;           // switched on for this deck (see header)
   let armedAt = 0;
 
-  let host, root, panel, input, list, foot, bodyEl, runsBox, toastHost, toastEl;
+  let host, root, panel, input, list, pv, foot, bodyEl, runsBox, toastHost, toastEl;
+  // Slide previews: n -> { id, sig, node, w, h }. Memory only; never saved (see preview.js).
+  const previews = new Map();
+  const MAX_PREVIEWS = 400;
   let viewRuns = false;
   let open = false, results = [], sel = 0, selMoved = false, prevActive = null;
   const KEY_E = DXKeys.mac ? "Cmd+E" : "Ctrl+E";
@@ -63,8 +66,11 @@
     mount().append(h);
     if (had && had.isConnected && document.activeElement !== h) { try { had.focus(); } catch (e) {} }
   }
+  const uiHosts = new WeakSet();                  // our own UI hosts: left out of slide previews
+  const isOurs = n => uiHosts.has(n);
   const newHost = () => {
     const h = document.createElement("div");
+    uiHosts.add(h);
     h.style.setProperty("all", "initial", "important");
     return h;
   };
@@ -75,12 +81,14 @@
     if (!armed) toast(memonly
       ? "Switched on for this deck. Slide titles stay in memory until Chrome closes. Marks and timings are saved in this browser without titles."
       : "Switched on for this deck. Its slide titles, marks and timings are saved in this browser only. Forget this deck in search removes them.", 7000);
+    if (!armed) setTimeout(snapSoon, 0);
     armed = true;
     if (now - armedAt > 3600 * 1000) { armedAt = now; local.set({ [K("armed")]: now }).catch(() => {}); }
   }
   async function forget() {
     const keys = DXStore.keysFor(SLUG);
     armed = false; armedAt = 0;
+    previews.clear(); clearTimeout(snapT); snapT = 0;
     deck = { slides: {}, count: 0 }; skips = new Set(); rush = false; plan = null; runs = []; run = null; visit = null;
     clearTimeout(runSaveT); runSaveT = 0;
     close(); closePlan(); zoomOff(); updateClock();
@@ -167,6 +175,7 @@
     updateClock();
     if (moved) zoomOff();                           // a zoomed image belongs to the slide it came from
     if (prev && prev.n !== s.n) rushPast(prev.n);
+    if (moved || !previews.has(s.n)) snapSoon();    // keep a preview of each slide shown
     trackSync();
   }
   // Landed on an optional slide anyway (a click, a key we did not catch): carry on, behind the curtain.
@@ -333,6 +342,7 @@
   // was asked for meanwhile. Returns true when it started another move.
   function release() {
     busy = false;
+    snapSoon();
     if (pending != null) { const next = pending; pending = null; jump(next.t, next.quiet); return true; }
     if (queuedStep) {                                   // an arrow pressed while the curtain was up
       const d = queuedStep, want = state ? state.n + d : 0;
@@ -345,7 +355,61 @@
     return false;
   }
 
-  // Walk every slide once so the index knows each title (text only; no pictures).
+  // ---------- slide previews (memory only) ----------
+  // Wait until the slide has finished moving in: no running finite animation
+  // outside our own UI, or at most `ms`.
+  async function settle(ms) {
+    await sleep(60);
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      let moving = false;
+      try {
+        moving = document.getAnimations().some(a => {
+          if (a.playState !== "running") return false;
+          const t = a.effect && a.effect.getTiming ? a.effect.getTiming() : null;
+          if (!t || t.iterations === Infinity) return false;
+          const r = a.effect.target && a.effect.target.getRootNode ? a.effect.target.getRootNode() : null;
+          return !(r && r.host && uiHosts.has(r.host));
+        });
+      } catch (e) {}
+      if (!moving) break;
+      await sleep(50);
+    }
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }
+  // Copy what the deck shows now, unless the copy for this slide is still the same.
+  function snap() {
+    if (!armed || !state || !document.body || document.hidden || wrapsDeckFrame()) return false;
+    const n = state.n, id = state.id;
+    if (!previews.has(n) && previews.size >= MAX_PREVIEWS) return false;
+    let sig, c;
+    try {
+      sig = DXPreview.signature(document, isOurs);
+      const old = previews.get(n);
+      if (old && old.id === id && old.sig === sig) return false;
+      c = DXPreview.capture(document, isOurs);
+    } catch (e) { return false; }
+    if (!c || !state || state.n !== n) return false;
+    previews.set(n, { id, sig, node: c.node, w: c.w, h: c.h });
+    return true;
+  }
+  let snapT = 0, snapN = 0;
+  // The deck repeats its report: a repeat for the same slide keeps the timer that is already set.
+  function snapSoon() {
+    if (!armed || !state) return;
+    const n = state.n;
+    if (snapT && snapN === n) return;
+    clearTimeout(snapT);
+    snapN = n;
+    snapT = setTimeout(async () => {
+      snapT = 0;
+      if (busy || !state || state.n !== n) return;
+      await settle(1000);
+      if (!busy && state && state.n === n && snap() && open && !viewRuns) render();
+    }, 500);
+  }
+
+  // Walk every slide once so the index knows each title, and keep a preview of each in memory.
   async function scan() {
     if (busy) return;
     if (!state) return toast("No slide report from the deck yet. Move one slide, then try again.", 4000);
@@ -358,11 +422,13 @@
       if (state.n !== 1 && !(await pressUntil(["Home"], 1, 3000))) {
         return toast("Indexing failed: the deck did not go to slide 1 with the Home key.", 5000);
       }
+      await settle(800); snap();
       for (let i = 2; i <= count; i++) {
         toast("Indexing slide " + i + " of " + count + "…", 0, i / count);
         let ok = await pressUntil(["PageDown"], i, 2500);
         if (!ok && state.n === i - 1) ok = await pressUntil(["PageDown"], i, 2500);
         if (!ok) return toast("Indexing stopped at slide " + state.n + " of " + count + ".", 5000);
+        await settle(800); snap();
       }
       await sleep(150);
       toast("Indexed " + count + " slides. Returning to slide " + start + "…", 0, 1);
@@ -386,6 +452,23 @@
             font: 500 26px/1.3 ${FONT}; padding: 18px 22px; border-bottom: 1px solid #3a3f4a; }
     input::placeholder { color: #9aa3b2; }
     .list { max-height: 56vh; overflow-y: auto; }
+    .body { display: flex; }
+    .body .list { flex: 1 1 0; min-width: 0; }
+    .panel.pics .body .list { flex: 0 0 34%; }
+    /* Previews: a live copy of each slide in the results, in the same order (memory only). */
+    .pv { flex: 1 1 0; min-width: 0; box-sizing: border-box; max-height: 56vh; overflow-y: auto; padding: 12px;
+          border-left: 1px solid #3a3f4a; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-auto-rows: max-content; gap: 10px; align-content: start; align-self: flex-start; }
+    .tile { position: relative; border-radius: 6px; background: #0b0d11; outline: 2px solid transparent; outline-offset: 1px; cursor: pointer; }
+    .tile .pic { position: relative; overflow: hidden; border-radius: 6px; contain: strict; width: 100%; aspect-ratio: 16 / 9; }
+    .tile .tn { position: absolute; left: 6px; top: 6px; font: 700 13px/1 ${FONT}; color: #fff; background: rgba(0,0,0,.65);
+                border-radius: 4px; padding: 3px 6px; }
+    .tile .tt { aspect-ratio: 16 / 9; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 10px;
+                text-align: center; font-size: 13px; color: #9aa3b2; overflow: hidden; }
+    .tile.hov { outline-color: #4a505c; }
+    .tile.sel { outline-color: #2dd4bf; }
+    .tile.cur .tn { background: #fbb315; color: #111; }
+    .tile.rushed { opacity: .4; }
     .row { display: flex; align-items: center; gap: 12px; padding: 7px 16px; cursor: pointer; font-size: 17px; line-height: 1.3; }
     .row.hov { background: #232832; }
     .row.sel { background: #0f766e; }
@@ -558,8 +641,12 @@
     input.setAttribute("aria-label", "Search slides");
     list = el("div", "list");
     list.setAttribute("role", "listbox");
+    pv = el("div", "pv");
+    pv.setAttribute("aria-hidden", "true");          // the list says the same, in words
+    pv.hidden = true;
     bodyEl = el("div", "body");
-    bodyEl.append(list);
+    bodyEl.append(list, pv);
+    try { new ResizeObserver(() => fitPreviews()).observe(pv); } catch (e) {}
     runsBox = el("div", "runs");
     runsBox.hidden = true;
     foot = el("div", "foot");
@@ -614,7 +701,10 @@
   let confirmForget = false, confirmDelete = false;
   function render(resetScroll) {
     bodyEl.hidden = viewRuns; runsBox.hidden = !viewRuns;
-    panel.classList.toggle("wide", viewRuns);
+    const pics = !viewRuns && previews.size > 0;
+    panel.classList.toggle("wide", viewRuns || pics);
+    panel.classList.toggle("pics", pics);
+    pv.hidden = !pics;
     if (viewRuns) return renderRuns();
     const all = slides();
     const q = input.value;
@@ -641,6 +731,7 @@
     });
     const selRow = list.children[sel];
     if (selRow && selRow.scrollIntoView) selRow.scrollIntoView({ block: "nearest" });
+    if (pics) renderPreviews(results);
 
     const known = all.filter(s => s.id).length;
     foot.textContent = "";
@@ -732,7 +823,44 @@
       toast("Press Ctrl+C to copy the CSV.", 3000);
     }
   }
-  function hover(i) { [...list.children].forEach((c, k) => c.classList.toggle("hov", k === i)); }
+  // Previews beside the list: same order, same selection. A click on a tile jumps there.
+  function renderPreviews(rs) {
+    pv.textContent = "";
+    rs.forEach((r, i) => {
+      const tile = el("div", "tile" + (i === sel ? " sel" : "") + (state && r.n === state.n ? " cur" : "") + (rush && isSkip(r.n) ? " rushed" : ""));
+      const p = previews.get(r.n);
+      if (p && (!r.id || p.id === r.id)) {
+        const pic = el("div", "pic");
+        pic.style.aspectRatio = p.w + " / " + p.h;
+        p.node.style.setProperty("position", "absolute");
+        p.node.style.setProperty("left", "0px"); p.node.style.setProperty("top", "0px");
+        p.node.style.setProperty("transform-origin", "0 0");
+        pic.append(p.node);
+        tile.append(pic);
+      } else tile.append(el("div", "tt", r.title || "No preview yet"));
+      tile.append(el("div", "tn", String(r.n)));
+      onPress(tile, () => jump(r.n));
+      tile.addEventListener("pointerenter", e => { if (e.isTrusted) hover(i, true); });
+      pv.append(tile);
+    });
+    fitPreviews();
+    const t = pv.children[sel];
+    if (t && t.scrollIntoView) t.scrollIntoView({ block: "nearest" });
+  }
+  // Scale each copy to its tile.
+  function fitPreviews() {
+    if (!pv || pv.hidden) return;
+    for (const pic of pv.querySelectorAll(".pic")) {
+      const node = pic.firstChild, w = parseFloat(node.style.width) || 1;
+      node.style.setProperty("transform", "scale(" + (pic.clientWidth / w) + ")");
+    }
+  }
+  // Pointer over a row or a tile: mark its partner on the other side too.
+  function hover(i, fromTile) {
+    for (const box of [list, pv]) if (box) [...box.children].forEach((c, k) => c.classList.toggle("hov", k === i));
+    const other = fromTile ? list.children[i] : !pv.hidden && pv.children[i];
+    if (other && other.scrollIntoView) other.scrollIntoView({ block: "nearest" });
+  }
 
   function show() {
     if (open) return;

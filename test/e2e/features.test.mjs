@@ -3,7 +3,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { launch, sleep } from "./harness.mjs";
-import { uiText, waitText, waitGone, clickUi, focusDeck } from "./ui.mjs";
+import { uiText, waitText, waitGone, clickUi, focusDeck, uiEval } from "./ui.mjs";
 
 let h;
 before(async () => { h = await launch(); });
@@ -92,6 +92,55 @@ test("index all slides, then search by words", async () => {
   assert.match(text, /\b16\b[^]*Basil/);
   await page.keyboard.press("Enter");
   await waitSlide(deck, 9);
+});
+
+// What the preview grid shows, read from our shadow root.
+const tiles = page => uiEval(page, function () {
+  const pv = this.querySelector(".pv");
+  if (!pv) return null;
+  return { hidden: pv.hidden, tiles: pv.children.length, pics: pv.querySelectorAll(".tile .pic").length,
+           rows: this.querySelectorAll(".list .row").length,
+           have: [...pv.querySelectorAll(".tile")].filter(t => t.querySelector(".pic")).map(t => t.querySelector(".tn").textContent),
+           imgs: [...pv.querySelectorAll(".pic img")].map(i => i.getAttribute("src").slice(0, 15)) };
+});
+
+test("indexing keeps a preview of each slide in memory, shown beside the results", async () => {
+  const { page, deck } = await armed("start=3");
+  await clickUi(page, deck, "button", "Index all slides");
+  await waitText(page, /Indexed 41 slides/, 60000);
+  await waitSlide(deck, 3);
+  await focusDeck(page, deck);
+  await page.keyboard.press("Control+e");
+  await waitText(page, /Enter to jump/);
+  let t = await tiles(page);
+  assert.equal(t.hidden, false, "the grid shows");
+  assert.equal(t.pics, 41, "one preview per slide");
+  await page.keyboard.type("basil");
+  await sleep(300);
+  t = await tiles(page);
+  assert.equal(t.tiles, t.rows, "one tile per result, in the same order");
+  assert.ok(t.imgs.length > 0 && t.imgs.every(s => s.startsWith("data:image/")), "pictures are redrawn copies, not links");
+  // Nothing about the previews is saved anywhere.
+  const saved = JSON.stringify(await local()) + JSON.stringify(await h.storage("session"));
+  assert.ok(!/data:image|preview|thumb/i.test(saved), "no preview in storage");
+  await clickUi(page, deck, ".tile .tn", "16");        // the number badge of slide 16 (Basil)
+  await waitSlide(deck, 16);
+});
+
+test("a slide that was shown gets a preview without indexing", async () => {
+  const { page, deck } = await armed("start=2");
+  await sleep(2500);                                   // a preview is taken once the slide has settled
+  await page.keyboard.press("Escape");
+  await waitGone(page, /Enter to jump/);
+  await focusDeck(page, deck);
+  await page.keyboard.press("PageDown");
+  await waitSlide(deck, 3);
+  await sleep(2500);
+  await page.keyboard.press("Control+e");
+  await waitText(page, /Enter to jump/);
+  const t = await tiles(page);
+  assert.equal(t.hidden, false, JSON.stringify(t));
+  assert.deepEqual(t.have, ["2", "3"], "previews of the slides shown so far: " + JSON.stringify(t.have));
 });
 
 test("the panel buttons work from the keyboard", async () => {

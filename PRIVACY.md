@@ -34,7 +34,11 @@ The current slide is kept in `chrome.storage.session`, which Chrome keeps in mem
 
 Any content script of the extension can read this storage. That includes the copies running inside other decks. Each copy only reads the keys of its own deck, but a bug in Chrome's isolation of a deck frame could expose the other decks' saved titles.
 
-The extension does not read your chats, your account details, the content of slides other than the titles and ids the deck reports, or anything on other websites.
+### Slide previews (memory only)
+
+On a deck you switched on, the extension makes a small copy of each slide you show, and of every slide when you click "Index all slides", to show previews in search. The copy is built inside the deck's frame from the slide's elements, text, styles and pictures. It is kept only in the memory of that tab. It is never written to `chrome.storage` or anywhere else, never leaves the browser, and is gone when the tab is reloaded or closed.
+
+The extension does not read your chats, your account details or anything on other websites. Of a deck's content it saves only the titles and ids the deck reports.
 
 ## What is sent
 

@@ -16,6 +16,10 @@ Note the Chrome version and the operating system. For each step, record pass, fa
 - [ ] Type a word from a slide title you have already shown. It is listed with the word highlighted. **Enter** jumps there behind the dark curtain.
 - [ ] **Index all slides**. The deck walks through every slide under the curtain and returns to where you were. Search now finds any slide.
 - [ ] Type a slide number and press **Enter**. The deck goes to that slide.
+- [ ] After indexing, the box shows a grid of slide previews next to the list. Compare a few with the real slides: layout, text and pictures should be close. Note any slide whose preview is empty or very wrong (video, canvas, charts and 3D are expected to be empty boxes).
+- [ ] Click a preview. The deck jumps to that slide.
+- [ ] Reload the tab and open the box. Previews are gone until slides are shown or indexed again.
+- [ ] DevTools → Application → Extension storage (local and session): no preview or picture is stored.
 - [ ] Close the box with **Esc**. Press **/**. The box opens again.
 - [ ] Press **Ctrl+E** with the focus on the chat page outside the deck (click the page first). The focus moves to the deck and the box opens.
 - [ ] Try **Ctrl+Shift+E** (the keyboard command).

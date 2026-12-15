@@ -29,7 +29,7 @@ Xtras for Claude Slides adds presenter tools to slide decks that run as Claude a
 
 It is off until you press Ctrl+E (Cmd+E on a Mac) on a deck. Then:
 
-- Find any slide. Type a few letters of a title or a slide number and press Enter. A curtain hides the deck while it moves, so the room does not see slides flick past.
+- Find any slide. Type a few letters of a title or a slide number and press Enter. Small previews of the slides show next to the results. A curtain hides the deck while it moves, so the room does not see slides flick past.
 - Keep time. A small clock shows the time, how long you have spoken and how much is left. Set the session start and end and it tells you if you are ahead or behind.
 - Shorten a talk. Mark slides as optional with S and press Q. The arrows then skip them and the clock plans the time for the short version.
 - See how long each part took. Track mode records the time per slide. Compare runs and copy them as CSV.
@@ -80,7 +80,7 @@ Saves, on the user's computer only, the slide titles of decks the user has switc
 **Host permission justification**
 
 ```
-https://claude.ai/* and https://*.frame.claudeusercontent.com/*: the slide decks run as artifacts in frames on these sites. The extension reads the deck's current slide, shows its search box and clock inside the deck frame, and sends arrow and page keys to the deck to move between slides. It does not run on any other site.
+https://claude.ai/* and https://*.frame.claudeusercontent.com/*: the slide decks run as artifacts in frames on these sites. The extension reads the deck's current slide, shows its search box and clock inside the deck frame, makes small slide previews for the search box that are kept in memory only, and sends arrow and page keys to the deck to move between slides. It does not run on any other site.
 ```
 
 **Remote code**
@@ -93,9 +93,9 @@ All JavaScript is in the package. There is no `eval`, no `new Function` and no n
 
 **Data usage**
 
-The extension sends nothing off the device. It reads slide titles from the deck and stores them locally for search. Whether local-only storage counts as "collecting" for the dashboard's checkboxes is your call:
+The extension sends nothing off the device. It reads slide titles from the deck and stores them locally for search. Slide previews are built from the page in memory and never stored. Whether local-only storage counts as "collecting" for the dashboard's checkboxes is your call:
 
-- The strict reading: tick **Website content** (slide titles are read from the page) and nothing else.
+- The strict reading: tick **Website content** (slide titles are read from the page, and slide previews are copied from it in memory) and nothing else.
 - If the dashboard counts only data that leaves the device: tick nothing.
 
 The project's choice: tick **Website content**, to be safe. Then tick all three statements:

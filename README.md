@@ -34,6 +34,7 @@ Press **Ctrl+E** or **/**, type a word from the title, press **Enter**. The exte
 ![Search for "water", pick a result, the curtain shows "8 Part 2: Water and soil" while the deck moves](docs/media/search.png)
 
 - Search needs every word you type, matches the start of words and ignores accents.
+- Next to the results, a grid shows a small preview of each slide you have shown or indexed. Click a preview to go there. See [Slide previews](#slide-previews) for how they are made.
 - Slides are indexed as you present. **Index all slides** in the search box walks the whole deck once, so search knows every slide.
 - The deck is moved with the same keys you would press (PageDown, PageUp, Home, End). See [Limits](#limits) for decks that ignore them.
 
@@ -134,9 +135,23 @@ Be aware of these before you rely on it in front of a room:
 - **Tracking stays in one tab.** A run belongs to the tab that started it. Another tab with the same deck does not add to it. Pressing T in that other tab ends the first run, keeps it in the runs list and starts a new one. After a browser restart, an open run is not resumed; the next T, or opening the deck 3 hours later, keeps it, ended where it stopped.
 - **Reports stop at 500 slides.** A deck with more than 500 slides gets no per-slide report from the deck, so search and tracking do not work on it.
 - **Mac and input methods are not in the automated tests.** The tests run on Linux. On a Mac the shortcut is Cmd+E. Keys typed while an input method (for example for Japanese) is composing are ignored.
+- **Previews are copies, not screenshots.** Video, canvas and some pictures show as empty boxes. See [Slide previews](#slide-previews).
 - **Chrome 120 or later.** Other Chromium browsers may work; they are not tested.
 
-There are no slide previews in search. Previews would need a screenshot permission (`debugger` or broad host access); the text list was chosen instead.
+### Slide previews
+
+The previews in search are not screenshots. A screenshot would need the `debugger` permission or access to all sites. Instead, when a slide has been on screen for about a second (or while **Index all slides** walks the deck), the extension builds a small copy of it from the page:
+
+- Only plain layout elements and their text are copied, with the styles that change how they look. Scripts, frames, links, forms, event handlers and attributes are left out.
+- Pictures are redrawn into a small image held in memory (`data:` address). The copy never loads anything from the network.
+- The copies live only in the memory of that tab. They are never written to storage and are gone when you reload or close the tab. Index all slides again to get them back.
+- A slide that has not changed since its last copy is not copied again.
+
+Limits of the previews:
+
+- Video, canvas drawings, 3D and pictures from another site that the browser will not let a page read show as empty boxes.
+- Fonts, animations and effects may not match the slide exactly.
+- Previews were tested on the mock deck only, not on real decks in Claude artifacts.
 
 ## Development
 

@@ -3,7 +3,7 @@
 //     -> dist/demo/demo.mp4 (1920x1080, needs ffmpeg) and dist/demo/poster.png
 // --music adds a soundtrack, normalised to about -15 LUFS and faded at both ends.
 // --drop is the second in the track where the beat comes in; it is lined up with the
-// moment the title card lifts and the deck appears. No track is part of this repository: use one you have the rights to.
+// moment the opening card lifts and the deck appears. No track is part of this repository: use one you have the rights to.
 // The video is not committed: upload it by hand where the README marks the spot.
 // Everything shown is synthetic: the "Growing Herbs Indoors" demo deck and made-up run times.
 // The backdrop, captions, key labels and pointer are drawn by this script on the test page,
@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import { launch, sleep } from "../test/e2e/harness.mjs";
-import { waitText, pointAt } from "../test/e2e/ui.mjs";
+import { waitText, waitGone, pointAt, clickUi } from "../test/e2e/ui.mjs";
 
 const { values: arg } = parseArgs({ options: { music: { type: "string" }, drop: { type: "string", default: "0" } } });
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -112,6 +112,19 @@ function installStage([WIN, CHAPTERS]) {
     #dm-card small { font-size: 24px; color: #aeb7cb; margin-top: 30px; }
     #dm-card .row { display: flex; gap: 16px; margin-top: 10px; }
     #dm-card .row span { border: 2px solid rgba(255,255,255,.32); border-radius: 999px; padding: 12px 26px; font-size: 27px; }
+    /* Cold open: a moment from a real talk, set like a film subtitle, not a title slide. */
+    #dm-card.cold { align-items: flex-start; text-align: left; padding: 0 0 0 230px; gap: 0;
+      background: radial-gradient(ellipse 60% 45% at 78% 110%, rgba(255,150,80,.35), rgba(255,140,80,0) 70%), #070b1c; }
+    #dm-card.cold .over { font: 600 26px/1 ui-monospace, Menlo, monospace; letter-spacing: 4px; color: #9aa6c4;
+      display: flex; align-items: center; gap: 16px; margin-bottom: 44px; animation: dm-up .6s ${ease} both; }
+    #dm-card.cold .over i { width: 16px; height: 16px; border-radius: 50%; background: #ff5a4f;
+      box-shadow: 0 0 0 6px rgba(255,90,79,.18); animation: dm-blink 1.2s steps(1) infinite; }
+    #dm-card.cold .q { font: 700 104px/1.04 system-ui, sans-serif; letter-spacing: -2.5px; max-width: 1400px; margin: 0; }
+    #dm-card.cold .q span { display: inline-block; animation: dm-up .55s ${ease} both; }
+    #dm-card.cold .ans { font: 500 40px/1.3 system-ui, sans-serif; color: #c9d1e6; margin-top: 46px; animation: dm-up .7s ${ease} both; }
+    #dm-card.cold .ans b { color: #ffb36b; font-weight: 700; }
+    @keyframes dm-up { from { opacity: 0; transform: translateY(26px); } }
+    @keyframes dm-blink { 50% { opacity: .25; } }
     #dm-sky, #dm-sun, #dm-hills, #dm-shadow, #dm-bar, #dm-top, #dm-band, #dm-keys, #dm-ptr, .dm-ripple, #dm-card { pointer-events: none; }`;
   document.head.append(css);
 
@@ -165,7 +178,17 @@ function installStage([WIN, CHAPTERS]) {
       if (chips) { const row = div(null, ...chips.map(c => text("span", c))); row.className = "row"; out.push(row); }
       if (note) out.push(text("small", note));
       card.replaceChildren(...out);
-      card.classList.remove("hide");
+      card.className = "";
+    },
+    // over: small label; quote: words that rise in one by one; ans: [before, highlight, after].
+    cold(over, quote, ans, delay) {
+      const o = div(null, document.createElement("i"), over); o.className = "over";
+      const q = document.createElement("p"); q.className = "q";
+      quote.split(" ").forEach((w, k) => { const sp = text("span", w); sp.style.animationDelay = (0.5 + k * 0.11) + "s"; q.append(sp, " "); });
+      const a = document.createElement("p"); a.className = "ans"; a.style.animationDelay = delay + "s";
+      a.append(ans[0], text("b", ans[1]), ans[2]);
+      card.replaceChildren(o, q, a);
+      card.className = "cold";
     },
     hideCard() { card.classList.add("hide"); },
     pointer(x, y, show = true) { ptr.style.transform = `translate(${x}px, ${y}px)`; ptr.style.opacity = show ? "1" : "0"; },
@@ -199,9 +222,26 @@ await h.setStorage({ "armed:demo": Date.now(), "deck:demo": index, "runs:demo": 
 
 const { page, deck } = await h.open("demo", "start=30");
 await page.evaluate(installStage, [WIN, CHAPTERS]);
-await page.evaluate(() => dm.card(["Presenter tools for slide decks in Claude artifacts"], null,
-  "Unofficial. Not made by or affiliated with Anthropic."));
+await page.evaluate(() => dm.cold("PRESENTING · SLIDE 30 OF 41", "“Can you go back to the basil slide?”",
+  ["It is on slide ", "9", ". Paging back means 21 slides on the big screen."], 2.3));
 await sleep(1500);                                        // the deck settles into its new window size
+
+// Previews live only in the tab's memory, so index the deck once before filming,
+// hidden behind the opening card (which lets clicks through while it does).
+{
+  await page.evaluate(() => { document.getElementById("dm-card").style.pointerEvents = "none"; });
+  const b = await (await deck.frameElement()).boundingBox();
+  await page.mouse.click(b.x + 70, b.y + b.height - 70);
+  await page.keyboard.press("Control+e");
+  await waitText(page, /Slide 30 of/);
+  await clickUi(page, deck, "button", "Re-index");        // the seeded index is complete, so the button reads Re-index
+  await waitText(page, /Indexed 41 slides/, 120000);
+  await page.keyboard.press("Escape");
+  await waitGone(page, /Enter to jump/);
+  await waitGone(page, /Indexed 41 slides/, 15000);
+  await sleep(1500);                                      // the preview of slide 30 is taken again
+  await page.evaluate(() => { document.getElementById("dm-card").style.pointerEvents = ""; });
+}
 
 // Frames come straight from the compositor, each with its own timestamp.
 const cdp = await page.context().newCDPSession(page);
@@ -247,8 +287,8 @@ async function waitSlide(n) {
 const deckBox = await (await deck.frameElement()).boundingBox();
 const focusDeck = async () => { await moveTo(deckBox.x + 70, deckBox.y + deckBox.height - 70, 450); await page.mouse.click(px, py); };
 
-// Title card, then the stage opens on the beat.
-await sleep(2400);
+// Cold open, then the stage opens on the beat.
+await sleep(2700);
 const reveal = at();
 await page.evaluate(() => dm.hideCard());
 await sleep(700);
@@ -257,7 +297,7 @@ await focusDeck();
 
 // 1. Find.
 await chapter(0);
-await say("“Can you go back to the basil slide?”", "You are on slide 30. Paging back would take a minute.");
+await say("Press Ctrl+E to search the deck", "By title or slide number, from any slide.");
 await sleep(2400);
 await press("Control+e", ["Ctrl", "E"], 600);
 await waitText(page, /Slide 30 of/);
@@ -267,6 +307,8 @@ await page.keyboard.type("basil", { delay: 150 });
 await waitText(page, /Watering basil/);
 await sleep(400);
 await showKeys();
+await say("Previews show which slide is which", "Copied from the slides, kept in this tab’s memory only.");
+await sleep(2600);
 await say("Type a few letters. Press Enter.", "A dark curtain hides the slides flying past.");
 await sleep(1500);
 await press("Enter", ["Enter"], 600);
@@ -390,7 +432,7 @@ execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "conca
   "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-movflags", "+faststart", silent]);
 
 if (arg.music) {
-  // The beat comes in as the title card opens. Fade in and out, then normalise loudness.
+  // The beat comes in as the opening card lifts. Fade in and out, then normalise loudness.
   const offset = Math.max(0, Number(arg.drop) - reveal), fadeOut = 3;
   execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", silent, "-ss", offset.toFixed(3), "-i", resolve(arg.music),
     "-filter_complex", `[1:a]atrim=0:${length.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:d=0.6,` +

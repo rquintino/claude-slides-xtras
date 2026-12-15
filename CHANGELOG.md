@@ -10,6 +10,7 @@ First public version.
 
 - Slide search with Ctrl+E (Cmd+E on a Mac) or /, jump by title or number, behind a curtain.
 - "Index all slides" to make every slide searchable.
+- Slide previews next to the search results: small copies of each slide shown or indexed, kept in the tab's memory only, never saved. Click one to jump there.
 - A dim clock in presenter mode, with an optional session time, minutes left, ahead or behind, and a progress bar.
 - Short version: S marks a slide optional, Q skips optional slides.
 - Track mode: T records time per slide as runs; a runs table with averages and Copy CSV.
@@ -29,7 +30,7 @@ First public version.
 - Origin, shape, size and rate checks on every message from the deck; strict checks on runtime messages.
 - Storage limits, 90-day expiry, a 100-deck cap and a daily clean-up.
 - CSV export neutralises formula characters.
-- Slide previews (screenshots) were removed.
+- Screenshot previews (which needed `debugger`) were removed. The new previews are copies built from the page: plain elements and text only, no scripts, frames, links or attributes, pictures redrawn as in-memory `data:` images, no network, nothing saved.
 - See [SECURITY.md](SECURITY.md) for details.
 - After an independent review: the keyboard command no longer switches on a frame that did not get the focus; the current slide is never written to disk; per-deck and total byte budgets; the Esc lock is tied to the deck in the focused tab; `match_origin_as_fallback` was removed.
 - After two code review rounds: per-tab short-lived keys; search works for any alphabet; made-up slide messages (`isTrusted` false) are ignored; Cmd+E on a Mac; the keyboard unlocks when fullscreen ends; keys are ignored while an input method is composing; a deck's own wheel handler no longer moves two slides; tracking saves when the tab is hidden or closed, and a run stays with the tab that started it; the options page resets its confirm button.

@@ -3,7 +3,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { launch, sleep } from "./harness.mjs";
-import { uiText, waitText, waitGone, focusDeck } from "./ui.mjs";
+import { uiText, waitText, waitGone, focusDeck, uiEval } from "./ui.mjs";
 
 let h;
 before(async () => { h = await launch(); });
@@ -112,4 +112,57 @@ test("another deck's data is out of reach of the hostile deck", async () => {
   const session = await h.storage("session");
   assert.ok(!Object.keys(session).some(k => k.startsWith("state:demo")), "nor set its current slide");
   assert.deepEqual(keysFor(local, "evil"), []);
+});
+
+test("a slide preview copies no script, frame, handler or outside address", async () => {
+  const { page, deck } = await h.open("evil", "start=2");
+  await sleep(800);
+  // The slide fills itself with active content before the extension copies it.
+  await deck.evaluate(() => {
+    const s = document.querySelector(".slide.on, .slide.active, section:not([hidden])") || document.body;
+    const box = document.createElement("div");
+    box.style.backgroundImage = "url(https://bg.invalid/x.png)";
+    const bad = `
+      <img src="https://img.invalid/a.png" onerror="window.__ran=1" width="80" height="60">
+      <a href="https://link.invalid/" onclick="window.__ran=1">a link</a>
+      <iframe src="https://frame.invalid/"></iframe>
+      <script>window.__ran = 1</script>
+      <object data="https://obj.invalid/x"></object>
+      <form action="https://form.invalid/"><input value="secret-ish"><button formaction="https://btn.invalid/">go</button></form>
+      <svg width="40" height="40" onload="window.__ran=1"><script>window.__ran=1</script>
+        <a href="https://svglink.invalid/"><rect width="40" height="40" fill="url(https://fill.invalid/#p)"/></a>
+        <image href="https://svgimg.invalid/x.png" width="10" height="10"/>
+        <foreignObject width="10" height="10"><div>fo</div></foreignObject>
+        <animate attributeName="x" to="1"/><use href="https://use.invalid/#a"/></svg>`;
+    box.setHTMLUnsafe ? box.setHTMLUnsafe(bad) : box.append(document.createRange().createContextualFragment(bad));
+    s.append(box);
+  });
+  await focusDeck(page, deck);
+  await page.keyboard.press("Control+e");
+  await waitText(page, /Enter to jump/);
+  await sleep(2500);
+  await page.keyboard.press("Escape");
+  await waitGone(page, /Enter to jump/);
+  await page.keyboard.press("Control+e");
+  await waitText(page, /Enter to jump/);
+  const found = await uiEval(page, function () {
+    const pics = [...this.querySelectorAll(".pv .pic")];
+    if (!pics.length) return null;
+    const all = pics.flatMap(p => [...p.querySelectorAll("*")]);
+    const attrs = all.flatMap(e => [...e.attributes].map(a => a.name + "=" + a.value));
+    return {
+      pics: pics.length,
+      tags: [...new Set(all.map(e => e.localName))].filter(t => /^(script|iframe|object|embed|form|input|button|a|foreignobject|animate|set|link|meta|base|style)$/i.test(t)),
+      uses: all.filter(e => e.localName === "use" && !/^#/.test(e.getAttribute("href") || "")).length,
+      handlers: attrs.filter(a => /^on/i.test(a)),
+      outside: attrs.filter(a => /\.invalid|https?:/i.test(a)),
+      imgs: [...this.querySelectorAll(".pv .pic img")].map(i => i.getAttribute("src").slice(0, 11)),
+    };
+  });
+  assert.ok(found && found.pics >= 1, "a preview was taken");
+  assert.deepEqual(found.tags, [], "no active or interactive elements");
+  assert.equal(found.uses, 0, "an SVG <use> survives only with a reference inside the copy");
+  assert.deepEqual(found.handlers, [], "no event handler attributes");
+  assert.deepEqual(found.outside, [], "no outside address in any attribute or style");
+  assert.ok(found.imgs.every(s => s.startsWith("data:image")), "pictures are data: copies");
 });
