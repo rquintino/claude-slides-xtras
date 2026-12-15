@@ -14,3 +14,7 @@ button { font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1
 button.warn { border-color: var(--warn); color: var(--warn); }
 .meta { font-size: 14px; color: var(--muted); margin-top: 40px; }
 #status { font-size: 15px; color: var(--muted); margin-left: 10px; }
+.help { font-size: 15px; color: var(--muted); max-width: 760px; }
+label.opt { font-weight: 600; display: inline-flex; gap: 10px; align-items: center; cursor: pointer; }
+label.opt input { width: 20px; height: 20px; }
+#mem-status, #memonly-status { font-size: 15px; color: var(--muted); }

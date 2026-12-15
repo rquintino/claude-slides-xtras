@@ -13,6 +13,10 @@
 // Each tab has its own copy, so the same deck open in two tabs cannot mix them up:
 //   state:<slug>@<tab>, toggle:<slug>@<tab>, esclock:<slug>@<tab>, trackcmd:<slug>@<tab>, clockreset:<slug>@<tab>
 //   hk             time of the last clean-up (local)
+//   memonly        true when "Keep slide titles in memory only" is on (local). The slide
+//                  index then lives in chrome.storage.session, and skip:, runs: and track:
+//                  hold salted hashes of slide ids and no titles (see hash.js)
+//   salt           the random salt for those hashes (local)
 const DXStore = (() => {
   const DAY = 24 * 3600 * 1000;
   const LONG = ["armed", "deck", "skip", "rush", "plan", "track", "runs"];
@@ -21,6 +25,7 @@ const DXStore = (() => {
   const SHORT_MS = DAY;            // short-lived keys left in local storage
   const MAX_DECKS = 100;           // switched-on decks kept; the least recently used go first
   const SLUG = /^[a-z0-9-]{1,63}$/;
+  const SETTINGS = ["hk", "memonly", "salt"];   // global keys, kept by the clean-up
 
   const key = (kind, slug) => kind + ":" + slug;
   const TAB = /^(?:\d{1,10}|x)$/;   // a tab id; "x" when the tab is not known
@@ -61,7 +66,7 @@ const DXStore = (() => {
     for (const [slug] of byAge.slice(MAX_DECKS)) armed.delete(slug);
 
     for (const k of Object.keys(items)) {
-      if (k === "hk") continue;
+      if (SETTINGS.includes(k)) continue;
       const p = parse(k);
       if (!p) { drop.add(k); continue; }                            // not ours: an old version, or junk
       if (SHORT.includes(p.kind)) {
@@ -82,5 +87,5 @@ const DXStore = (() => {
     });
   }
 
-  return { DAY, recheck, LONG, SHORT, EXPIRE_MS, SHORT_MS, MAX_DECKS, key, parse, keysFor, keysIn, cleanup };
+  return { DAY, SETTINGS, recheck, LONG, SHORT, EXPIRE_MS, SHORT_MS, MAX_DECKS, key, parse, keysFor, keysIn, cleanup };
 })();

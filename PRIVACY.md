@@ -16,6 +16,18 @@ The extension saves data only for a deck you switched it on for (Ctrl+E on that 
 - the time spent on each slide in runs you recorded with T (up to 30 runs);
 - when you last used the extension on that deck.
 
+The first time you switch a deck on, a notice says that its titles, marks and timings are saved in this browser, and how to forget them.
+
+### Keep slide titles in memory only
+
+This option on the options page is off by default. When it is on:
+
+- the index is kept in `chrome.storage.session` (memory) instead, and is gone when Chrome closes;
+- optional marks and runs are still saved in `chrome.storage.local`, but each slide id is replaced by a salted SHA-256 hash and runs keep no titles;
+- a random salt and the setting itself are saved in `chrome.storage.local`.
+
+Turning it on removes the titles and plain ids already saved. Turning it off saves any index still in memory to local storage again. The salt is stored next to the data, so the hashes keep titles from being readable but do not stop someone with access to the Chrome profile from testing a title they already know.
+
 Each deck is identified by the artifact's frame address (for example `abc123` in `abc123.frame.claudeusercontent.com`).
 
 The current slide is kept in `chrome.storage.session`, which Chrome keeps in memory only and clears when the browser closes. It is never written to disk. A few short signals between the deck's frames (such as "open the search box") use the same area. In the rare case that area is not ready, they go to local storage and are removed within a day.
@@ -37,7 +49,8 @@ Nothing. The extension makes no network requests, has no analytics and no error 
 ## How to delete it
 
 - **One deck:** "Forget this deck" in the search box, or "Forget" on the options page.
-- **Everything:** "Clear all data" on the options page.
+- **Everything:** "Clear all data" on the options page. It keeps only the memory-only choice.
+- **Memory only:** "Clear memory" on the options page empties `chrome.storage.session`.
 - **Removing the extension** deletes all its data.
 
 ## Permissions

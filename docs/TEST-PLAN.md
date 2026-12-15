@@ -71,6 +71,15 @@ The earlier version had an unfinished fix for a slide with a video. Check carefu
 - [ ] **Clear all data** (click twice). The list is empty.
 - [ ] With the search box open, open DevTools → Elements and find the box's host element at the end of the deck frame's `<body>`. It shows `#shadow-root (closed)`.
 
-## 9. Report
+## 9. Privacy options
+
+- [ ] Switch on a new deck with **Ctrl+E**. A notice says its titles, marks and timings are saved in this browser. Reload and press **Ctrl+E** again: no notice.
+- [ ] On the options page, tick **Keep slide titles in memory only**. The status says saved titles were removed. The **Memory** section lists one slide index.
+- [ ] Back on the deck, search still finds titles. **S** marks a slide; **Q** skips it.
+- [ ] Close Chrome completely and open the deck again. Search knows only the slides shown since; the earlier optional mark still works on arrival.
+- [ ] **Clear memory** (click twice). The Memory section says nothing is in memory.
+- [ ] Untick the option. Marks made while it was on still work.
+
+## 10. Report
 
 Note the deck (do not share private titles), what failed, and any message shown. Screenshots help; blur private content.

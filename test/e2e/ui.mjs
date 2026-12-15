@@ -16,8 +16,15 @@ async function session(page) {
 
 // Every closed shadow root in the deck's frames, with its text.
 export async function overlays(page) {
-  const s = await session(page);
-  const { root } = await s.send("DOM.getDocument", { depth: -1, pierce: true });
+  let s = await session(page), root;
+  // A reload replaces the wrapper frame and ends its session: open a new one.
+  try { ({ root } = await s.send("DOM.getDocument", { depth: -1, pierce: true })); }
+  catch (e) {
+    if (!/closed|detached/i.test(String(e && e.message))) throw e;
+    sessions.delete(page);
+    s = await session(page);
+    ({ root } = await s.send("DOM.getDocument", { depth: -1, pierce: true }));
+  }
   const found = [];
   (function walk(n) {
     for (const r of n.shadowRoots || []) { if (r.shadowRootType === "closed") found.push(r.backendNodeId); walk(r); }

@@ -1,6 +1,8 @@
 // Listens for the deck's slide reports ("presence" messages) in whichever frame
 // receives them, and publishes the current slide for the deck's own frames.
-// The slide index (titles and ids) is saved only for decks you switched on.
+// The slide index (titles and ids) is saved only for decks you switched on: in
+// chrome.storage.local, or in chrome.storage.session (memory only) when
+// "Keep slide titles in memory only" is on.
 const DXPresence = (() => {
   const seenAt = new Map();           // slug -> time of its last valid report
   const RECENT_MS = 30 * 60 * 1000;
@@ -9,6 +11,13 @@ const DXPresence = (() => {
   const last = new Map();             // slug -> { sig, at }: skip writes that change nothing
   const armed = new Map();            // slug -> switched on (cached)
   let writes = [], dropped = 0;       // rate limit: a page could post thousands of reports
+  let memonly = null;                 // "Keep slide titles in memory only" (cached)
+
+  async function memOnly() {
+    if (memonly !== null) return memonly;
+    try { memonly = (await chrome.storage.local.get("memonly")).memonly === true; } catch (e) { memonly = false; }
+    return memonly;
+  }
 
   async function isArmed(slug) {
     if (armed.has(slug)) return armed.get(slug);
@@ -20,6 +29,7 @@ const DXPresence = (() => {
   try {
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== "local") return;
+      if (changes.memonly) memonly = changes.memonly.newValue === true;
       for (const k of Object.keys(changes)) {
         if (!k.startsWith("armed:")) continue;
         const slug = k.slice(6), on = typeof changes[k].newValue === "number";
@@ -38,7 +48,9 @@ const DXPresence = (() => {
     if (!(await isArmed(s.slug))) return;
     const key = "deck:" + s.slug;
     try {
-      const got = await chrome.storage.local.get(key);
+      const mem = await memOnly();
+      const area = mem ? chrome.storage.session : chrome.storage.local;
+      const got = await area.get(key);
       const deck = DXValidate.deck(got[key]);
       // Slides added or removed: a slide reported at a new number drops its old one.
       // Otherwise two numbers may share an id (a deck can repeat one), so both stay.
@@ -56,9 +68,12 @@ const DXPresence = (() => {
       // local storage holds TOTAL_BYTES, so a hostile deck cannot fill the quota.
       const L = DXValidate.LIMITS;
       if (new TextEncoder().encode(JSON.stringify(deck)).length > L.DECK_BYTES) return;
-      if ((await chrome.storage.local.getBytesInUse(null)) > L.TOTAL_BYTES) return;
+      let used = 0;
+      try { used = await area.getBytesInUse(null); } catch (e) { if (!mem) return; }
+      if (used > L.TOTAL_BYTES) return;
       if (armed.get(s.slug) !== true) return;      // switched off (Forget, Clear all) while this ran
-      await chrome.storage.local.set({ [key]: deck });
+      if (memonly !== mem) return;                 // the setting changed while this ran
+      await area.set({ [key]: deck });
     } catch (e) {}
   }
 

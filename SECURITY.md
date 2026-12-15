@@ -24,7 +24,7 @@ Who might attack, and what they could want:
 1. **A hostile deck.** Anyone can publish an artifact. Its code runs in the same frame as the extension's content scripts. It can post fake slide reports, send fake keys, clicks and wheel events, create nested frames and try to read the extension's UI. Goal: drive the extension, read data of other decks, fill storage, or trick the user.
 2. **Another frame on the page.** Any other frame can post messages to the deck's frame.
 3. **The claude.ai page.** The extension's top-frame script trusts nothing from the page except the position of the artifact frame.
-4. **Someone with access to the browser profile.** They can read what is stored. The extension keeps titles only (no pictures), expires them and lets the user delete them.
+4. **Someone with access to the browser profile.** They can read what is stored. The extension keeps titles only (no pictures), expires them and lets the user delete them. With "Keep slide titles in memory only" no title is written to disk and slide ids are saved as salted hashes. The salt is stored next to them, so this hides titles from casual reading; it does not stop someone from testing a title they already know.
 
 Out of scope: a compromised browser or operating system, and the contents of decks themselves.
 

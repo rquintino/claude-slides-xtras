@@ -4,7 +4,7 @@ Presenter tools for slide decks in Claude artifacts. Find any slide in a second,
 
 > Unofficial. Not made by or affiliated with Anthropic. Works with slide decks in Claude artifacts.
 
-![Search box over a deck: typing "water" lists three slides, with the matching word highlighted](docs/media/hero.png)
+<!-- Demo video goes on the next line. Make it with `npm run demo`, drag dist/demo/demo.mp4 into the GitHub editor for this file, and paste the link it gives here. The video is not committed. -->
 
 Xtras for Claude Slides is a Chrome extension. It runs only on `claude.ai` and on the frames that show artifacts. It has one permission (`storage`), makes no network requests and keeps everything in your browser.
 
@@ -94,6 +94,11 @@ Keys marked *presenter mode* work only after Ctrl+E has switched the extension o
 
 The options page (`chrome://extensions` → Xtras for Claude Slides → **Details** → **Extension options**) lists the decks the extension keeps data for. It has **Forget** for each deck and **Clear all data**. Both ask you to click twice. The search box also has **Forget this deck**.
 
+The same page has two privacy controls:
+
+- **Keep slide titles in memory only.** Off by default. When on, the slide index is kept in Chrome's memory and is gone when Chrome closes; index again after a restart. Optional marks and runs are still saved, but with salted hashes of the slide ids and no titles. The runs table shows titles while the index is in memory. Turning it on removes the titles already saved; turning it off saves the index again.
+- **Memory.** Shows what the extension holds in memory now, with **Clear memory** to empty it.
+
 ![Options page listing one deck, with Forget and Clear all data buttons](docs/media/options.png)
 
 A deck you have not used for 90 days is forgotten automatically. At most 100 decks are kept; the ones used longest ago go first.
@@ -106,6 +111,8 @@ What the extension can and cannot do, checked in the code and in the tests in th
 - **Two sites only:** `https://claude.ai/*` and `https://*.frame.claudeusercontent.com/*`.
 - **No network.** No `fetch`, no analytics, no remote code, no `eval`. The extension pages have a strict content security policy.
 - **Data stays in your browser.** Slide titles and ids, optional marks, session times and runs are saved in Chrome's extension storage on your computer. The current slide is kept in memory only. Nothing is synced or sent.
+- **It tells you when it starts saving.** The first Ctrl+E on a deck shows a notice that says what is saved and how to forget it.
+- **Titles can stay off the disk.** With "Keep slide titles in memory only", no slide title is written to disk. The hashes keep titles from being readable in storage. They do not stop someone with access to your Chrome profile from testing a title they already know.
 - **Off until you switch it on.** Before Ctrl+E on a deck, the extension writes nothing about it to disk (the current slide is held in memory only) and does not touch keys, the wheel or the pointer.
 - **Storage is capped.** One deck's slide index stops growing at 160 KB, and no deck's slide index grows once the extension holds 5 MB. A hostile deck cannot fill the browser's quota.
 - **The page cannot drive it.** Every key, pointer, click and wheel handler ignores events made by scripts. The buttons and boxes live in closed shadow roots that the page cannot read or reach. Messages from the deck are checked for origin, shape and size, and rate-limited.

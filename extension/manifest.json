@@ -18,7 +18,7 @@
     },
     {
       "matches": ["https://*.frame.claudeusercontent.com/*"],
-      "js": ["config.js", "validate.js", "store.js", "common.js", "search.js", "runs.js", "presence.js", "frame.js"],
+      "js": ["config.js", "validate.js", "store.js", "hash.js", "common.js", "search.js", "runs.js", "presence.js", "frame.js"],
       "all_frames": true,
       "run_at": "document_start"
     }

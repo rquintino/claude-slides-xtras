@@ -20,6 +20,17 @@
   const VERSION = (() => { try { return chrome.runtime.getManifest().version; } catch (e) { return "?"; } })();
   const K = kind => kind + ":" + SLUG;
   const local = chrome.storage.local;
+  // "Keep slide titles in memory only" (options page): the slide index is read from
+  // memory, and optional marks and runs are saved with salted id hashes, no titles.
+  let memonly = false, salt = "";
+  const hashes = new Map();                   // slide id -> its saved hash
+  const hid = id => {
+    if (!salt || typeof id !== "string") return null;
+    if (!hashes.has(id)) { if (hashes.size > 2000) hashes.clear(); hashes.set(id, DXHash.sid(salt, SLUG, id)); }
+    return hashes.get(id);
+  };
+  const keep = id => memonly && salt ? hid(id) : id;   // the id as saved
+  const idxArea = () => memonly ? chrome.storage.session : local;
 
   let state = null;            // { slug, mode, id, title, n, count } from the deck's slide reports
   let deck = { slides: {}, count: 0 };
@@ -61,6 +72,9 @@
   // ---------- switched on / off ----------
   function arm() {
     const now = Date.now();
+    if (!armed) toast(memonly
+      ? "Switched on for this deck. Slide titles stay in memory until Chrome closes. Marks and timings are saved in this browser without titles."
+      : "Switched on for this deck. Its slide titles, marks and timings are saved in this browser only. Forget this deck in search removes them.", 7000);
     armed = true;
     if (now - armedAt > 3600 * 1000) { armedAt = now; local.set({ [K("armed")]: now }).catch(() => {}); }
   }
@@ -71,6 +85,7 @@
     clearTimeout(runSaveT); runSaveT = 0;
     close(); closePlan(); zoomOff(); updateClock();
     try { await local.remove(keys); } catch (e) {}
+    try { await chrome.storage.session.remove(K("deck")); } catch (e) {}
     await DXEph.remove(keys.filter(k => !k.startsWith("state:")));
     toast(chrome.runtime.getManifest().name + " forgot this deck. Press " + KEY_E + " to switch it on again.", 4000);
   }
@@ -78,7 +93,9 @@
   // ---------- short version: slides marked optional are passed over while it is on ----------
   let skips = new Set(), rush = false;
   const idAt = n => state && n === state.n ? state.id : deck.slides[n] && deck.slides[n].id;
-  const isSkip = n => skips.has(idAt(n));
+  // Marked optional, saved either way (plain id, or its hash in memory-only mode).
+  const optional = id => !!id && (skips.has(id) || (!!salt && skips.has(hid(id))));
+  const isSkip = n => optional(idAt(n));
   function rushTarget(from, dir, count) {
     for (let t = from + dir; t >= 1 && t <= count; t += dir) if (!isSkip(t)) return t;
     return null;
@@ -87,10 +104,17 @@
   // ---------- reading what is stored ----------
   async function load() {
     try {
-      const got = await local.get([K("armed"), K("deck"), K("skip"), K("rush"), K("plan"), K("runs"), K("track")]);
+      const got = await local.get([K("armed"), K("deck"), K("skip"), K("rush"), K("plan"), K("runs"), K("track"), "memonly", "salt"]);
       const a = got[K("armed")];
       armed = V.isTime(a); armedAt = armed ? a : 0;
-      deck = V.deck(got[K("deck")]);
+      memonly = got.memonly === true;
+      if (DXHash.isSalt(got.salt)) salt = got.salt;
+      else if (memonly) { salt = DXHash.newSalt(); local.set({ salt }).catch(() => {}); }   // removed by hand: make a new one
+      hashes.clear();
+      let idx = memonly ? undefined : got[K("deck")];
+      if (memonly) { try { idx = (await chrome.storage.session.get(K("deck")))[K("deck")]; } catch (e) {} }
+      deck = V.deck(idx);
+      if (memonly && run) { closeVisit(Date.now()); run = DXHash.mapRun(run, keep, true); }
       skips = new Set(V.skips(got[K("skip")]));
       rush = got[K("rush")] === true;
       plan = V.plan(got[K("plan")]);
@@ -147,7 +171,7 @@
   }
   // Landed on an optional slide anyway (a click, a key we did not catch): carry on, behind the curtain.
   function rushPast(from) {
-    if (!armed || !rush || busy || state.mode !== "present" || !skips.has(state.id)) return;
+    if (!armed || !rush || busy || state.mode !== "present" || !optional(state.id)) return;
     if (!trackerFrame()) return;                     // a wrapper frame must not jump, nor take the focus from the deck
     const dir = state.n > from ? 1 : -1;
     const t = rushTarget(state.n, dir, state.count) || rushTarget(state.n, -dir, state.count);
@@ -169,6 +193,8 @@
     });
     chrome.storage.onChanged.addListener((changes, area) => {
       const nv = k => changes[k] && changes[k].newValue;
+      if (area === "local" && (changes.memonly || changes.salt)) load();   // switched in the options page
+      if (area === (memonly ? "session" : "local") && changes[K("deck")]) { deck = V.deck(nv(K("deck"))); if (open) render(); }
       if (area === "local") {
         if (changes[K("armed")]) {
           const a = nv(K("armed"));
@@ -178,7 +204,6 @@
             close(); closePlan(); updateClock(); zoomOff();
           }
         }
-        if (changes[K("deck")]) { deck = V.deck(nv(K("deck"))); if (open) render(); }
         if (changes[K("skip")]) skips = new Set(V.skips(nv(K("skip"))));
         if (changes[K("rush")]) rush = nv(K("rush")) === true;
         if (changes[K("skip")] || changes[K("rush")]) { if (open) render(); refreshClock(); }
@@ -643,7 +668,7 @@
       ? "Tracking now. The run is saved when you press T again in presenter mode."
       : "No runs yet. In presenter mode, press T to start tracking time per slide, and T again to stop."));
     else {
-      const { rows, totals } = R.table(deckList, runs);
+      const { rows, totals } = R.table(deckList, shownRuns());
       const tbl = el("table"), head = el("tr");
       head.append(el("th", "c", "#"), el("th", "t", "Slide"));
       shown.forEach(r => {
@@ -655,7 +680,7 @@
       tbl.append(head);
       for (const r of rows) {
         const tr = el("tr", state && r.n === state.n ? "cur" : "");
-        tr.append(el("td", "c", r.n == null ? "–" : String(r.n)), el("td", "t", r.title || r.id));
+        tr.append(el("td", "c", r.n == null ? "–" : String(r.n)), el("td", "t", r.title || (DXHash.isHashed(r.id) ? "Slide not in the index" : r.id)));
         r.times.slice(from).forEach(t => {
           const long = t != null && runs.length > 1 && r.avg && t > r.avg * 1.3;
           tr.append(el("td", long ? "long" : "", t == null ? "–" : R.fmt(t)));
@@ -687,8 +712,15 @@
     }
     foot.append(btns);
   }
+  // Runs with hashed ids matched back to the slides the index knows, for display only.
+  function shownRuns() {
+    if (!salt) return runs;
+    const plain = new Map();
+    for (const s of Object.values(deck.slides)) plain.set(hid(s.id), s.id);
+    return runs.map(r => DXHash.mapRun(r, id => plain.get(id) || id, false));
+  }
   async function copyCsv() {
-    const text = SlideRuns.csv(slides().filter(s => s.id), runs);
+    const text = SlideRuns.csv(slides().filter(s => s.id), shownRuns());
     try { await navigator.clipboard.writeText(text); toast("Copied " + runs.length + " runs as CSV.", 2500); }
     catch (e) {                                       // no clipboard in this frame: select it for Ctrl+C
       const old = runsBox.querySelector("textarea.csv");
@@ -834,7 +866,7 @@
     clockRush.hidden = !rush;
     clockRush.textContent = "short −" + (state.count - count);
     clockRush.title = "Short version: " + (state.count - count) + " optional slides skipped (Q to show all)";
-    clockOpt.hidden = !skips.has(state.id);
+    clockOpt.hidden = !optional(state.id);
     progFill.style.width = (100 * n / Math.max(1, count)) + "%";
     clockElapsed.hidden = !!p; clockLeft.hidden = clockPace.hidden = !p;
     let level = "";
@@ -951,8 +983,8 @@
     if (!run) return;
     if (!armed) { run = null; visit = null; clearTimeout(runSaveT); runSaveT = 0; return; }   // forgotten: keep nothing
     const now = Date.now();
-    if (visit && (!counting() || visit.id !== state.id)) closeVisit(now);
-    if (!visit && counting()) visit = { id: state.id, n: state.n, title: state.title, since: now };
+    if (visit && (!counting() || visit.id !== keep(state.id))) closeVisit(now);
+    if (!visit && counting()) visit = { id: keep(state.id), n: state.n, title: memonly ? "" : state.title, since: now };
     run.last = now;
     // Only the frame that shows the deck saves the run; a wrapper frame must not overwrite it.
     // Hidden: save now, the page may be closing and a timer would never fire.
@@ -1382,19 +1414,19 @@
     refreshClock();
   }
   function toggleSkip() {
-    if (skips.has(state.id)) skips.delete(state.id);
-    else if (skips.size < L.SKIPS) skips.add(state.id);
+    if (optional(state.id)) { skips.delete(state.id); skips.delete(hid(state.id)); }
+    else if (skips.size < L.SKIPS) skips.add(keep(state.id));
     else return toast("You can mark at most " + L.SKIPS + " slides as optional.", 3000);
     local.set({ [K("skip")]: [...skips] }).catch(() => {});
     refreshClock();
-    toast(skips.has(state.id) ? "Slide " + state.n + " is optional: the short version skips it. S to undo."
+    toast(optional(state.id) ? "Slide " + state.n + " is optional: the short version skips it. S to undo."
                               : "Slide " + state.n + " is no longer optional. S to undo.", 2500);
   }
   function toggleRush() {
     rush = !rush;
     local.set({ [K("rush")]: rush }).catch(() => {});
     refreshClock();
-    if (rush && skips.has(state.id)) rushPast(state.n - 1);
+    if (rush && optional(state.id)) rushPast(state.n - 1);
   }
   window.addEventListener("pointerdown", e => { if (e.isTrusted && open && !path(e).includes(host)) close(); }, true);
   window.addEventListener("blur", () => held.clear());

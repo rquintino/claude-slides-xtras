@@ -11,18 +11,28 @@
   <h1 id="heading">Saved data</h1>
   <p>This extension saves data only for decks you switched it on for (Ctrl+E on the deck, Cmd+E on a Mac). Everything stays in this browser. Nothing is sent anywhere.</p>
   <p>A deck you have not used for 90 days is forgotten automatically.</p>
+  <h2>Slide titles</h2>
+  <p><label class="opt"><input type="checkbox" id="memonly"> Keep slide titles in memory only</label></p>
+  <p class="help">Off: the slide index (numbers, ids and titles) is saved in this browser, so search works the next day. On: the index stays in memory and is gone when Chrome closes, so search starts empty and fills again as slides are shown. Optional marks and timings are then saved with scrambled slide ids (salted hashes) and no titles. The salt is saved next to them: this keeps titles from being readable, but someone with access to this Chrome profile could still test a title they already know.</p>
+  <p class="help" id="memonly-status" role="status"></p>
   <h2>Decks</h2>
   <p id="empty" hidden>No saved decks.</p>
   <table id="decks" hidden>
     <thead><tr><th>Deck</th><th>First slide</th><th>Slides</th><th>Runs</th><th>Last used</th><th></th></tr></thead>
     <tbody></tbody>
   </table>
+  <h2>Memory</h2>
+  <p>Chrome keeps these values in memory only and drops them when it closes: the slide on screen in each tab, the clock and search state, and the slide index when titles are kept in memory only.</p>
+  <p id="mem-summary"></p>
+  <p><button id="clear-mem" type="button" class="warn">Clear memory</button> <span id="mem-status" role="status"></span></p>
   <h2>Everything</h2>
+  <p class="help">Clear all data removes every deck, mark, run and memory value. The "Keep slide titles in memory only" choice stays as it is.</p>
   <p><button id="clear" type="button" class="warn">Clear all data</button> <span id="status" role="status"></span></p>
   <p class="meta" id="version"></p>
 </main>
 <script src="../validate.js"></script>
 <script src="../store.js"></script>
+<script src="../hash.js"></script>
 <script src="options.js"></script>
 </body>
 </html>

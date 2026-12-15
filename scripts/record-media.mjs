@@ -71,7 +71,6 @@ async function readme() {
     await page.keyboard.type("water", { delay: 60 });
     await waitText(page, /Watering basil/);
     frames.push({ png: await shot(page), ms: 2200 });
-    save(MEDIA, "hero.png", frames[1].png);
     await page.keyboard.press("Enter");
     await sleep(120);
     frames.push({ png: await shot(page), ms: 700 });

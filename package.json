@@ -5,7 +5,9 @@
   "description": "Presenter tools for slide decks in Claude artifacts. Unofficial.",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "lint": "node scripts/lint.mjs",
     "test": "npm run test:unit && npm run test:e2e",
@@ -13,7 +15,8 @@
     "test:e2e": "node --test --test-concurrency=1 test/e2e/*.test.mjs",
     "build:test": "node scripts/build-test-ext.mjs",
     "mock": "node test/mock/server.mjs",
-    "release": "node scripts/release.mjs"
+    "release": "node scripts/release.mjs",
+    "demo": "node scripts/record-demo.mjs"
   },
   "devDependencies": {
     "playwright": "1.63.0"

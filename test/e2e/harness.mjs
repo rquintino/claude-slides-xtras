@@ -16,7 +16,7 @@ function loadPlaywright() {
   return require(process.env.PLAYWRIGHT_PATH || "/opt/node-tools/node_modules/playwright");
 }
 
-export async function launch({ viewport = { width: 1280, height: 800 }, scale = 1 } = {}) {
+export async function launch({ viewport = { width: 1280, height: 800 }, scale = 1, recordVideo } = {}) {
   // DX_KEEP_BUILD=1 keeps a hand-edited .test-ext (for checking that a test catches a broken guard).
   if (!process.env.DX_KEEP_BUILD) execFileSync(process.execPath, [join(root, "scripts", "build-test-ext.mjs")], { stdio: "ignore" });
   const ext = join(root, ".test-ext");
@@ -32,6 +32,7 @@ export async function launch({ viewport = { width: 1280, height: 800 }, scale = 
       locale: "en-GB",
       env: { ...process.env, LANG: "en_GB.UTF-8" },   // 24-hour time inputs, whatever the machine uses
       deviceScaleFactor: scale,
+      ...(recordVideo ? { recordVideo } : {}),          // only the demo recorder sets this
       args: ["--disable-extensions-except=" + ext, "--load-extension=" + ext],
     });
     [sw] = ctx.serviceWorkers();

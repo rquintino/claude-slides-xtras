@@ -16,6 +16,9 @@ First public version.
 - Image gallery: rest the pointer on an image's top-right corner to open it large.
 - Mouse wheel: one slide per scroll in presenter mode.
 - Options page listing saved decks, with Forget per deck and Clear all data.
+- A one-time notice when a deck is switched on, saying what is saved.
+- "Keep slide titles in memory only" (off by default): the index stays in memory; marks and runs are saved with salted id hashes and no titles.
+- A Memory section on the options page with Clear memory.
 
 ### Security
 

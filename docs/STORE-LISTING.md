@@ -74,7 +74,7 @@ The extension helps people present slide decks that run as Claude artifacts: it 
 **Permission justification: storage**
 
 ```
-Saves, on the user's computer only, the slide titles of decks the user has switched on (for search), the slides marked optional, the session times, the per-slide timing runs and settings. The current slide is kept in session storage in memory. Data is deleted after 90 days without use and can be cleared at any time from the options page.
+Saves, on the user's computer only, the slide titles of decks the user has switched on (for search), the slides marked optional, the session times, the per-slide timing runs and settings. The current slide is kept in session storage in memory. Data is deleted after 90 days without use and can be cleared at any time from the options page. An option keeps slide titles in memory only and saves ids as salted hashes.
 ```
 
 **Host permission justification**
