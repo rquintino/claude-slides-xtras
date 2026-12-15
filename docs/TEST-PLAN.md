@@ -16,7 +16,7 @@ Note the Chrome version and the operating system. For each step, record pass, fa
 - [ ] Type a word from a slide title you have already shown. It is listed with the word highlighted. **Enter** jumps there behind the dark curtain.
 - [ ] **Index all slides**. The deck walks through every slide under the curtain and returns to where you were. Search now finds any slide.
 - [ ] Type a slide number and press **Enter**. The deck goes to that slide.
-- [ ] After indexing, the box shows a grid of slide previews next to the list. Compare a few with the real slides: layout, text and pictures should be close. Note any slide whose preview is empty or very wrong (video, canvas, charts and 3D are expected to be empty boxes).
+- [ ] After indexing, the box shows a grid of slide previews next to the list. Compare a few with the real slides: layout, text and pictures should be close. Note any slide whose preview is empty or very wrong (3D and pictures from another site are expected to be empty boxes; a video shows its current frame or a box with a play mark).
 - [ ] Click a preview. The deck jumps to that slide.
 - [ ] Reload the tab and open the box. Previews are gone until slides are shown or indexed again.
 - [ ] DevTools → Application → Extension storage (local and session): no preview or picture is stored.

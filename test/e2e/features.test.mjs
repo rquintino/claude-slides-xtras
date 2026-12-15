@@ -115,6 +115,18 @@ test("indexing keeps a preview of each slide in memory, shown beside the results
   let t = await tiles(page);
   assert.equal(t.hidden, false, "the grid shows");
   assert.equal(t.pics, 41, "one preview per slide");
+  // Slide 28 holds a video: its preview is the frame on screen, or a box with a play mark. Never a video.
+  await page.keyboard.type("28");
+  await sleep(300);
+  const v = await uiEval(page, function () {
+    const pic = this.querySelector(".pv .tile .pic");
+    return pic && { video: pic.querySelectorAll("video").length, mark: pic.textContent.includes("\u25B6"),
+                    frame: [...pic.querySelectorAll("img")].some(i => i.getAttribute("src").startsWith("data:image/")) };
+  });
+  assert.ok(v, "slide 28 has a preview");
+  assert.equal(v.video, 0, "no video element in a preview");
+  assert.ok(v.mark || v.frame, "the video shows as its frame or a play mark");
+  await page.keyboard.press("Control+a");
   await page.keyboard.type("basil");
   await sleep(300);
   t = await tiles(page);

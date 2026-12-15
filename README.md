@@ -135,7 +135,7 @@ Be aware of these before you rely on it in front of a room:
 - **Tracking stays in one tab.** A run belongs to the tab that started it. Another tab with the same deck does not add to it. Pressing T in that other tab ends the first run, keeps it in the runs list and starts a new one. After a browser restart, an open run is not resumed; the next T, or opening the deck 3 hours later, keeps it, ended where it stopped.
 - **Reports stop at 500 slides.** A deck with more than 500 slides gets no per-slide report from the deck, so search and tracking do not work on it.
 - **Mac and input methods are not in the automated tests.** The tests run on Linux. On a Mac the shortcut is Cmd+E. Keys typed while an input method (for example for Japanese) is composing are ignored.
-- **Previews are copies, not screenshots.** Video, canvas and some pictures show as empty boxes. See [Slide previews](#slide-previews).
+- **Previews are copies, not screenshots.** Some videos, embedded frames, 3D and some pictures show as boxes. See [Slide previews](#slide-previews).
 - **Chrome 120 or later.** Other Chromium browsers may work; they are not tested.
 
 ### Slide previews
@@ -149,7 +149,8 @@ The previews in search are not screenshots. A screenshot would need the `debugge
 
 Limits of the previews:
 
-- Video, canvas drawings, 3D and pictures from another site that the browser will not let a page read show as empty boxes.
+- A video shows the frame on screen when the copy was made, if the browser lets a page read it. A video from another site, or one that has not loaded a frame yet, shows as a box with a play mark. So does an embedded frame, such as a YouTube player.
+- 3D drawings and pictures from another site that the browser will not let a page read show as empty boxes.
 - Fonts, animations and effects may not match the slide exactly.
 - Previews were tested on the mock deck only, not on real decks in Claude artifacts.
 

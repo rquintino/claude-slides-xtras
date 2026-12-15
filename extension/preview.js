@@ -10,8 +10,9 @@
 // - Pictures are redrawn into a small canvas and kept as a data: URL, so the
 //   copy never asks the network for anything. A picture the browser will not let
 //   us read (another site's image) becomes a plain box.
-// - Scripts, styles, frames, embeds and form fields are left out. Video and frames
-//   become plain boxes. SVG is cloned, then stripped of scripts, links, animation,
+// - Scripts, styles, frames, embeds and form fields are left out. A video becomes
+//   its current frame when the browser lets us read it; otherwise video and frames
+//   become boxes with a play mark. SVG is cloned, then stripped of scripts, links, animation,
 //   foreign content and external references.
 // - A copy is limited in elements, text and picture size.
 const DXPreview = (() => {
@@ -99,10 +100,21 @@ const DXPreview = (() => {
     } catch (e) { return null; }
   }
 
-  function box(cs, parentCs) {
+  // An empty box in the element's place. A video or frame gets a play mark, so it reads
+  // as "a video is here", not as a black hole in the slide.
+  function box(cs, parentCs, mark) {
     const d = document.createElement("div");
     style(d, cs, parentCs, [["background-color", "#1c2028"], ["background-image", "none"]]);
     if (cs.display === "inline") d.style.setProperty("display", "inline-block");
+    if (mark) {
+      d.style.setProperty("display", "flex");
+      d.style.setProperty("align-items", "center");
+      d.style.setProperty("justify-content", "center");
+      const m = document.createElement("span");
+      m.textContent = "\u25B6";
+      for (const [p, v] of [["color", "rgba(255,255,255,0.55)"], ["font", "400 48px sans-serif"], ["line-height", "1"]]) m.style.setProperty(p, v);
+      d.append(m);
+    }
     return d;
   }
 
@@ -178,7 +190,20 @@ const DXPreview = (() => {
         dst.append(img);
         continue;
       }
-      if (BOX.has(tag)) { dst.append(box(cs, parentCs)); continue; }
+      if (tag === "video") {
+        // The frame on screen now, if the video has one and the browser lets us read it.
+        // A video from another site is tainted: drawing works but reading throws, so it stays a box.
+        const url = n.readyState >= 2 && n.videoWidth ? picture(n, n.videoWidth, n.videoHeight, budget) : null;
+        if (!url) { dst.append(box(cs, parentCs, true)); continue; }
+        const img = document.createElement("img");
+        img.alt = ""; img.draggable = false;
+        style(img, cs, parentCs, [["width", r.width + "px"], ["height", r.height + "px"],
+          ["object-fit", cs.objectFit === "fill" ? "contain" : cs.objectFit], ["background-color", "#000"]]);
+        img.src = url;
+        dst.append(img);
+        continue;
+      }
+      if (BOX.has(tag)) { dst.append(box(cs, parentCs, /^(iframe|frame|object|embed)$/.test(tag))); continue; }
       const inline = /^inline/.test(cs.display);
       const out = document.createElement(TAGS.has(tag) ? tag : inline ? "span" : "div");
       style(out, cs, parentCs);

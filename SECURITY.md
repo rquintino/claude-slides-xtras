@@ -113,7 +113,7 @@ Previews in search are built by `extension/preview.js` inside the deck frame, fr
 
 - Elements are created fresh with `createElement` from an allowlist of layout tags. No attribute is copied; only computed styles are set, one property at a time.
 - A style value with `url(...)` is dropped unless it is a `data:` address or a reference inside the copy (`#id`). `image-set()` is always dropped. `test/unit/preview.test.mjs` covers this check.
-- Pictures and canvases are drawn into a small canvas and turned into a `data:image/webp` address. A picture the browser marks as cross-origin (tainted) becomes an empty box.
+- Pictures and canvases are drawn into a small canvas and turned into a `data:image/webp` address. A picture the browser marks as cross-origin (tainted) becomes an empty box. A video is handled the same way: its current frame is drawn and read back, and a tainted video becomes a box with a play mark. No video element is ever copied.
 - SVG is cloned, then `script`, `style`, `foreignObject`, `a`, animation elements and `iframe` are removed, along with every `on*` attribute, every attribute that loads something, and any `href` that is not `#id` or a `data:` picture.
 - At most 2,500 elements and 24 pictures per slide, and at most 400 previews per deck frame.
 - The copy is shown in the closed shadow root of the search box, under `contain: strict`, and is never saved.
